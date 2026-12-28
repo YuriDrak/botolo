@@ -10,7 +10,7 @@ import { Plus, X } from '../../components/ui/icons';
 import type { FoundProfile, Provider } from '@appubot/protocol';
 import { Badge, Button, Icon, Input, cn } from '../../components/ui';
 import { call } from '../../lib/actions';
-import { terminalLabel } from '../../lib/platform';
+import { IS_SELFHOST, terminalLabel } from '../../lib/platform';
 import { byId, pushToast, setState, upsertBy, useStore } from '../../lib/store';
 import { ProviderMark } from './ProviderRow';
 import { useCloudLink } from '../cloud/cloudClient';
@@ -81,7 +81,7 @@ export function AddProfileRow({ base }: { base: Provider }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   // on the cloud computer its login runs there for this Mac (CloudAgentLogin), never on the cloud's own screen
-  const onCloud = useCloudLink((s) => s.computer === 'cloud');
+  const onCloud = useCloudLink((s) => s.computer === 'cloud') || IS_SELFHOST;
   const [signIn, setSignIn] = useState<Provider | null>(null);
   const submit = async () => {
     const n = name.trim();

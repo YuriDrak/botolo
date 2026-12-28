@@ -4,7 +4,7 @@ import { cloudCacheKey, trialDaysOf, trialPriceOf } from '@appubot/chat-core';
 import { call } from '../../lib/actions';
 import { activeComputer, localGateway } from '../../lib/gateway';
 import { machineParams, t, useT } from '../../lib/i18n';
-import { COMPUTER_USE } from '../../lib/platform';
+import { COMPUTER_USE, IS_SELFHOST } from '../../lib/platform';
 import { getState, setState } from '../../lib/store';
 import { signInToCloud, useCloud } from '../cloud/cloudAccount';
 import { switchComputer } from '../cloud/cloudClient';
@@ -73,7 +73,7 @@ export function Onboarding() {
   // the account's cloud brain: its free week over shows the plans in place of trying it
   const brainEnded = useBrainOffer()?.kind === 'ended';
   const stage = cloudStage(view, Date.now(), { freeEnded: brainEnded });
-  const [step, setStep] = useState<OnboardingStep>(() => knownStep(savedStep(), { offer: true, permissions: COMPUTER_USE }));
+  const [step, setStep] = useState<OnboardingStep>(() => knownStep(savedStep(), { offer: !IS_SELFHOST, permissions: COMPUTER_USE }));
   const [dir, setDir] = useState(1);
   const [finishing, setFinishing] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -144,7 +144,7 @@ export function Onboarding() {
           key={step} custom={dir} variants={SLIDE} initial="enter" animate="center" exit="exit"
           className="flex min-h-0 flex-1 flex-col"
         >
-          {step === 'welcome' ? <Welcome offer={promiseLine(machineParams().machine, cheapest, offer)} onNext={next} onSignIn={view?.signedIn ? undefined : signIn} /> : null}
+          {step === 'welcome' ? <Welcome offer={promiseLine(machineParams().machine, cheapest, offer)} onNext={next} onSignIn={view?.signedIn || IS_SELFHOST ? undefined : signIn} /> : null}
           {step === 'tour' ? <TourStep onNext={next} onSkip={skip} onBack={back} /> : null}
           {step === 'demo' ? <DemoStep onNext={next} onBack={back} /> : null}
           {step === 'heard' ? <HeardStep onNext={next} onSkip={skip} onBack={back} /> : null}

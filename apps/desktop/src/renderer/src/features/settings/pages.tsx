@@ -3,6 +3,7 @@
 // (`SettingsPart id`) is where that id opens the page (lib/store.ts `settingsPageOf`).
 import { useMacName } from '../../lib/macName';
 import { useT } from '../../lib/i18n';
+import { IS_SELFHOST } from '../../lib/platform';
 import { useStore } from '../../lib/store';
 import { useDataDownloadHere, useDevicesPage } from '../devices/devicesPage';
 import { WhatsNewSection } from '../whatsNew/WhatsNew';
@@ -22,6 +23,7 @@ import { HeyAppuSection } from './sections/HeyAppu';
 import { ImportSection } from './sections/Import';
 import { InstructionsSection } from './sections/Instructions';
 import { KeyboardSection } from './sections/Keyboard';
+import { PageSessionSection } from './sections/PageSession';
 import { ProvidersSection } from './sections/Providers';
 import { StorageSection } from './sections/Storage';
 import { TeamSection } from './sections/Team';
@@ -53,6 +55,7 @@ export function AccountPage() {
       <SettingsPart><AccountSection /></SettingsPart>
       {shown('team') ? <SettingsPart id="team" title={t('settings.page.team')}><TeamSection key={invited ?? ''} /></SettingsPart> : null}
       <SettingsPart><AccountSignOut /></SettingsPart>
+      {IS_SELFHOST ? <SettingsPart title={t('prefs.session.title')}><PageSessionSection /></SettingsPart> : null}
     </SettingsParts>
   );
 }

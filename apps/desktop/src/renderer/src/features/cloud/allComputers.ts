@@ -8,7 +8,7 @@
  * back once Settings and the page close, unless another was picked, or a chat opened, meanwhile. Ways in from a chat
  * or a bot (its agents, its computer use) stay on that chat's computer.
  */
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { activeComputer } from '../../lib/gateway';
 import { getState, ui, useStore, type AppState, type LegacySettingsSection, type MainPage, type SettingsPageId, type SettingsSection } from '../../lib/store';
 import { useCloud } from './cloudAccount';
@@ -35,7 +35,7 @@ export function allShown(filter: string | null, computers: readonly Pick<Compute
 export function allShownNow(): boolean {
   const { view, supported } = useCloud.getState();
   const { computer, team } = useCloudLink.getState();
-  return allShown(useComputerFilter.getState().key, computerList({ view, supported, computer, team, macName: '', listsMac: !IS_WEB }).computers);
+  return allShown(useComputerFilter.getState().key, computerList({ view, supported, computer, team, macName: '', listsMac: !IS_WEB || IS_SELFHOST }).computers);
 }
 
 /** where to go back to once Settings and the page close: the computer this Mac stood in for, and this Mac's place then */
@@ -47,7 +47,7 @@ const inUse = (s: Pick<AppState, 'settingsSection' | 'mainPage'>): boolean => s.
 
 /** With every computer's bots showing and another computer on screen: this Mac comes on screen, until Settings and the page close. */
 function onMacForNow(): void {
-  if (IS_WEB || activeComputer() === 'local' || useCloudLink.getState().switching || !allShownNow()) return;
+  if ((IS_WEB && !IS_SELFHOST) || activeComputer() === 'local' || useCloudLink.getState().switching || !allShownNow()) return;
   const team = useCloudLink.getState().team;
   borrowing = true;
   try { void switchComputer('local'); } finally { borrowing = false; }

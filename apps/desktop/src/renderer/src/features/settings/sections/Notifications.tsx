@@ -6,7 +6,7 @@ import { type MachineAlerts, type NotifyAbout, type Settings } from '@appubot/pr
 import { Select, Switch } from '../../../components/ui';
 import { getState, macSettingsOf, useStore } from '../../../lib/store';
 import { updateMacSettings } from '../../../lib/thisMac';
-import { IS_MAC, PLATFORM } from '../../../lib/platform';
+import { MACHINE_OS } from '../../../lib/platform';
 import { t, useT } from '../../../lib/i18n';
 import { useNotificationAccess } from '../../notifications/access';
 import { useThisComputer } from '../../cloud/thisComputer';
@@ -14,7 +14,7 @@ import { useMacRowsShown } from '../../cloud/ComputerPicker';
 import { NotificationPermissionGroup } from './Permissions';
 import { SectionLoading, SettingRow, SettingsGroup, updateSettings } from './shared';
 
-const OS_KEY = IS_MAC ? 'mac' : PLATFORM === 'win32' ? 'win' : 'linux';
+const OS_KEY = MACHINE_OS === 'darwin' ? 'mac' : MACHINE_OS === 'win32' ? 'win' : 'linux';
 
 /** alert levels in percent (0: off), and each part's row title */
 const ALERT_LEVELS = [0, 80, 85, 90, 95];

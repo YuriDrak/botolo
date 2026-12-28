@@ -1,5 +1,5 @@
 // What Settings shows on the computer on screen: which pages its nav lists, and which sections its pages hold.
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { settingsPageOf, useStore, type SettingsSection } from '../../lib/store';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
@@ -35,6 +35,8 @@ export function useSettingsShown(): (id: SettingsSection) => boolean {
     if (page === 'computer' && !SHOW_COMPUTER_SETTINGS) return false;
     if (page === 'voice' && lacks.voice && !speaks) return false;
     if ((page === 'account' || page === 'billing') && accountOff) return false;
+    // a server's own page sells nothing
+    if (page === 'billing' && IS_SELFHOST) return false;
     if (id === 'workDevices') return devicesPage;
     // its page's own rows; what else the section holds is this computer's
     if (id === 'devices') return !devicesPage;

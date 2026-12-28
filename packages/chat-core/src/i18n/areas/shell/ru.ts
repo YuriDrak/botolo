@@ -148,6 +148,7 @@ export default {
   'app.quitHint.hold': 'Удерживайте {keys}, чтобы выйти',
   'app.thisMac': 'Этот Mac',
   'app.thisPc': 'Этот ПК',
+  'app.thisServer': 'Этот сервер',
   'app.thisComputer': 'Этот компьютер',
   'app.error.noUploads': 'Загрузка файлов здесь недоступна',
   'app.theTerminal': 'терминале',

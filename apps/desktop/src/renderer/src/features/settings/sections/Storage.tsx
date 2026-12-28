@@ -14,6 +14,7 @@ import { remember, useRemembered } from '../../../lib/remembered';
 import { t, tn, useT } from '../../../lib/i18n';
 import { useThisComputer } from '../../cloud/thisComputer';
 import { useStore } from '../../../lib/store';
+import { IS_SELFHOST } from '../../../lib/platform';
 import { native } from '../../../lib/native';
 import { KEEP_FILES_TITLE, KEEP_LOGS_TITLE, STORAGE_TITLE } from '../nav';
 import { useSettingsShown } from '../shown';
@@ -114,7 +115,7 @@ function PartRow({ part, total, hot, onHot, open, listId, onToggle }: {
   part: Part; total: number; hot: PartId | null; onHot: (id: PartId | null) => void; open: boolean; listId: string; onToggle?: () => void;
 }) {
   // a remote computer's folders can't be shown in this Mac's Finder
-  const { remote } = useThisComputer();
+  const remote = useThisComputer().remote || IS_SELFHOST;
   const t = useT();
   const { title, icon, fill } = PARTS[part.id];
   const line = [countText(part), shareText(part.bytes, total)].filter(Boolean).join(' · ');
@@ -230,7 +231,7 @@ export function StorageSection() {
           </Select>
         </SettingRow>
         {/* what this Mac keeps of AppuBot computers: only this Mac has such copies (a core from before has no setting) */}
-        {!computer.remote && storage.cloudCopyMb !== undefined ? (
+        {!computer.remote && !IS_SELFHOST && storage.cloudCopyMb !== undefined ? (
           <SettingRow
             title={t('prefs.storage.keepCloud')}
             description={t('prefs.storage.keepCloud.desc')}

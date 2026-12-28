@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { LOCALES, addTranslations, getLocale, hasTranslations, isLocaleCode, isRtl, localeInfo, matchLocale, onLocaleChange, resolveLocale, setLocale, t, tn, type LanguageSetting, type LocaleCode } from '@appubot/chat-core';
-import { PLATFORM } from './platform';
+import { IS_SELFHOST, PLATFORM } from './platform';
 
 /*
  * The interface's language, a device-local preference like the appearance ones (not synced to the computer: the
@@ -103,6 +103,7 @@ export function thisMachineName(): string {
 }
 
 export function machineParams(): { machine: string; thisMachine: string } {
+  if (IS_SELFHOST) return { machine: t('machine.server'), thisMachine: t('machine.thisServer') };
   if (PLATFORM === 'darwin') return { machine: t('machine.mac'), thisMachine: t('machine.thisMac') };
   if (PLATFORM === 'win32') return { machine: t('machine.pc'), thisMachine: t('machine.thisPc') };
   return { machine: t('machine.computer'), thisMachine: t('machine.thisComputer') };

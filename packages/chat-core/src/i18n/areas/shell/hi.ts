@@ -144,6 +144,7 @@ export default {
   'app.quitHint.hold': 'बंद करने के लिए {keys} दबाए रखें',
   'app.thisMac': 'यह Mac',
   'app.thisPc': 'यह PC',
+  'app.thisServer': 'यह सर्वर',
   'app.thisComputer': 'यह कंप्यूटर',
   'app.error.noUploads': 'यहाँ अपलोड उपलब्ध नहीं हैं',
   'app.theTerminal': 'टर्मिनल',

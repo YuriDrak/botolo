@@ -22,6 +22,7 @@ import { answerForm } from '../../lib/actions';
 import { AnsweredExchange, AnsweredLine } from './Answered';
 import { errorMessage, upload } from '../../lib/gateway';
 import { native } from '../../lib/native';
+import { IS_SELFHOST } from '../../lib/platform';
 import { useStore } from '../../lib/store';
 
 import { AppLogo } from '../apps/AppRow';
@@ -78,7 +79,7 @@ function FileInput({ field, id, value, onChange, invalid, disabled }: { field: F
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const remote = onCloud();
+  const remote = onCloud() || IS_SELFHOST;
   const filters = field.accept?.length ? [{ name: t('chat.form.filesFilter'), extensions: field.accept.map((e) => e.replace(/^\./, '')) }] : undefined;
   const pick = async () => {
     setProblem(null);

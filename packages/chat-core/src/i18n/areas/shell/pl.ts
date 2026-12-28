@@ -148,6 +148,7 @@ export default {
   'app.quitHint.hold': 'Przytrzymaj {keys}, aby zamknąć',
   'app.thisMac': 'Ten Mac',
   'app.thisPc': 'Ten komputer PC',
+  'app.thisServer': 'Ten serwer',
   'app.thisComputer': 'Ten komputer',
   'app.error.noUploads': 'Przesyłanie nie jest tu dostępne',
   'app.theTerminal': 'terminal',

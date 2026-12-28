@@ -29,6 +29,7 @@ export interface ThisComputer {
 function localName(): string {
   if (THIS_MACHINE === 'this Mac') return t('machine.thisMac');
   if (THIS_MACHINE === 'this PC') return t('machine.thisPc');
+  if (THIS_MACHINE === 'this server') return t('machine.thisServer');
   return t('machine.thisComputer');
 }
 

@@ -142,6 +142,7 @@ export default {
   'app.quitHint.hold': '按住 {keys} 退出',
   'app.thisMac': '这台 Mac',
   'app.thisPc': '这台 PC',
+  'app.thisServer': '这台服务器',
   'app.thisComputer': '这台电脑',
   'app.error.noUploads': '此处无法上传',
   'app.theTerminal': '终端',

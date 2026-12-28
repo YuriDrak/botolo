@@ -52,7 +52,8 @@ async function main(): Promise<void> {
     runtime: (hooks) => createAgentRuntime({ hooks, dataDir: paths.dataDir }),
     ...render,
     secretBox: createSecretBox(loadKey(configDir)),
-    openExternal: noScreen('open a page'),
+    // (a rejection: those who only try it catch one, and a throw would go past them)
+    openExternal: async () => noScreen('open a page')(),
     openTerminal: noScreen('open a terminal'),
     nativeNotify: async () => ({ shown: false, error: 'headless' }),
     // the service starts it again (`Restart=always`)

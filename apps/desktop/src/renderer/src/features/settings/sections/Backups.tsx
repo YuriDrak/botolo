@@ -11,6 +11,7 @@ import { errorMessage, rpc, upload } from '../../../lib/gateway';
 import { remember, useRemembered } from '../../../lib/remembered';
 import { useT } from '../../../lib/i18n';
 import { native } from '../../../lib/native';
+import { IS_SELFHOST } from '../../../lib/platform';
 import { useThisComputer } from '../../cloud/thisComputer';
 import { downloadRemoteFile } from '../../cloud/remoteFiles';
 import { BACKUPS_SAVED_TITLE, BACKUPS_TITLE } from '../nav';
@@ -77,7 +78,9 @@ function Value({ children }: { children: ReactNode }) {
 
 export function BackupsSection() {
   const t = useT();
-  const { remote, name } = useThisComputer();
+  const { remote: away, name } = useThisComputer();
+  // the browser on a server's page is on another machine too: backups are saved from it and picked there
+  const remote = away || IS_SELFHOST;
   const { data: st } = useRemembered<BackupStatus>('backup', () => call('backup.status'));
   /** the password dialog, and what to do once a password is set (a backup or a schedule asked for one first) */
   const [password, setPassword] = useState<{ then?: () => void } | null>(null);

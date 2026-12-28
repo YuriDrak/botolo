@@ -17,6 +17,7 @@ import { fromBase64Url, type CloudConnection, type CloudServerConnection, type F
 import { onBrain } from '@appubot/chat-core';
 import { cloudGateway, errorMessage, fileUrl } from '../../lib/gateway';
 import { native } from '../../lib/native';
+import { IS_SELFHOST } from '../../lib/platform';
 import { t } from '../../lib/i18n';
 import { pushToast } from '../../lib/store';
 import { brainTransport } from '../brain/brainWire';
@@ -44,8 +45,15 @@ export const useRemoteFiles = create<RemoteFilesState>()(() => ({ progress: {}, 
 const teams = new Map<string, string | undefined>();
 const teamOf = (ref: RemoteRef): string | undefined => teams.get(ref.computer);
 
+/**
+ * A server's own page: its files are on another machine than the browser, so cards offer Download as for a remote
+ * computer, but they come straight from the gateway at this address: nothing is brought over or cached.
+ */
+export const OWN_SERVER = 'self';
+
 /** The remote computer on screen as a cache name (null while this Mac is). */
 export function remoteComputer(): string | null {
+  if (IS_SELFHOST) return OWN_SERVER;
   const l = useCloudLink.getState();
   if (l.computer !== 'cloud') return null;
   const key = computerKey(l.team);
@@ -57,6 +65,7 @@ export function useRemoteComputer(): string | null {
   const computer = useCloudLink((s) => s.computer);
   const team = useCloudLink((s) => s.team);
   return useMemo(() => {
+    if (IS_SELFHOST) return OWN_SERVER;
     if (computer !== 'cloud') return null;
     const key = computerKey(team);
     teams.set(key, team);
@@ -212,7 +221,7 @@ useCloudLink.subscribe((s, prev) => { if (s.conn === 'connected' && prev.conn !=
 export function useFileSrc(file: Partial<Pick<FileAttachment, 'id' | 'name' | 'size'>> & Pick<FileAttachment, 'url' | 'mimeType'>): string {
   const computer = useRemoteComputer();
   const conn = useCloudLink((s) => s.conn);
-  const ref = useMemo(() => (computer && !mock() ? remoteRef(computer, file) : null), [computer, file.id, file.url, file.name, file.size]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ref = useMemo(() => (computer && !IS_SELFHOST && !mock() ? remoteRef(computer, file) : null), [computer, file.id, file.url, file.name, file.size]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = ref ? refKey(ref) : null;
   const src = useRemoteFiles((s) => (key ? s.srcs[key] : undefined));
   const failed = useRemoteFiles((s) => (key ? s.failed[key] : undefined));
@@ -224,7 +233,7 @@ export function useFileSrc(file: Partial<Pick<FileAttachment, 'id' | 'name' | 's
     const timer = setTimeout(() => loadPreview(ref, file.mimeType), wait);
     return () => clearTimeout(timer);
   }, [key, show, src, conn, failed]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!ref) return /^(data:|blob:|https?:)/.test(file.url) || computer === null || mock() ? fileUrl(file) : '';
+  if (!ref) return /^(data:|blob:|https?:)/.test(file.url) || computer === null || IS_SELFHOST || mock() ? fileUrl(file) : '';
   return src ?? '';
 }
 
@@ -241,7 +250,7 @@ export function useOpenedFile(file: FileAttachment, o: { on: boolean; bytes: boo
   const shown = useFileSrc(file);
   const computer = useRemoteComputer();
   const [opened, setOpened] = useState(NOT_HERE);
-  const bringing = o.on && !!computer && !mock() && (o.bytes || !shown);
+  const bringing = o.on && !!computer && !IS_SELFHOST && !mock() && (o.bytes || !shown);
   useEffect(() => {
     if (!bringing) return;
     let alive = true;
@@ -270,7 +279,7 @@ export function useOpenedFile(file: FileAttachment, o: { on: boolean; bytes: boo
 /** A file's progress while it comes over ("Waking…", "Downloading 45%"), for its card. */
 export function useFileProgress(file: Partial<Pick<FileAttachment, 'id' | 'url'>>): RemoteProgress | null {
   const computer = useRemoteComputer();
-  const ref = computer ? remoteRef(computer, { ...file, name: '' }) : null;
+  const ref = computer && !IS_SELFHOST ? remoteRef(computer, { ...file, name: '' }) : null;
   return useRemoteFiles((s) => (ref ? s.progress[refKey(ref)] ?? null : null));
 }
 
@@ -293,7 +302,20 @@ export function saveBlob(blob: Blob, name: string): void {
 
 function refFor(file: Partial<Pick<FileAttachment, 'id' | 'url' | 'size'>> & { name: string }): RemoteRef | null {
   const computer = remoteComputer();
-  return computer ? remoteRef(computer, file) : null;
+  return computer && !IS_SELFHOST ? remoteRef(computer, file) : null;
+}
+
+/** A file of the server's own page, saved by the browser as it comes (`download=1`: never shown in its place). */
+function saveFromServer(file: Partial<Pick<FileAttachment, 'id' | 'url'>> & { name: string }): void {
+  const at = file.url ?? (file.id ? `/files/${encodeURIComponent(file.id)}` : '');
+  const url = at && fileUrl(at);
+  if (!url) return;
+  const a = document.createElement('a');
+  a.href = /^(data:|blob:)/.test(url) ? url : `${url}${url.includes('?') ? '&' : '?'}download=1`;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 async function bring(ref: RemoteRef): Promise<{ path?: string; bytes?: Uint8Array }> {
@@ -319,6 +341,7 @@ export async function fileBytes(file: Partial<Pick<FileAttachment, 'id' | 'size'
 
 /** Open on a remote computer: brought to this Mac (progress on its card), then opened in its own app. */
 export async function openRemoteFile(file: Partial<Pick<FileAttachment, 'id' | 'url' | 'size' | 'mimeType'>> & { name: string }): Promise<void> {
+  if (IS_SELFHOST) { saveFromServer(file); return; }
   const ref = refFor(file);
   if (!ref) return;
   try {
@@ -336,6 +359,7 @@ export async function openRemoteFile(file: Partial<Pick<FileAttachment, 'id' | '
  * showing it; where it went (null where the browser saved it). Throws when it can't.
  */
 export async function saveRemoteFile(file: Partial<Pick<FileAttachment, 'id' | 'url' | 'size' | 'mimeType'>> & { name: string }): Promise<string | null> {
+  if (IS_SELFHOST) { saveFromServer(file); return null; }
   const ref = refFor(file);
   if (!ref) throw new Error(t('cloud.files.downloadFailedName', { name: file.name }));
   const got = await bring(ref);
@@ -347,6 +371,7 @@ export async function saveRemoteFile(file: Partial<Pick<FileAttachment, 'id' | '
 
 /** Download on a remote computer: brought to this Mac, put in Downloads and shown there in Finder. */
 export async function downloadRemoteFile(file: Partial<Pick<FileAttachment, 'id' | 'url' | 'size' | 'mimeType'>> & { name: string }): Promise<void> {
+  if (IS_SELFHOST) { saveFromServer(file); return; }
   const ref = refFor(file);
   if (!ref) return;
   try {

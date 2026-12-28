@@ -1,3 +1,4 @@
+import { IS_SELFHOST } from '../../lib/platform';
 import { useStore } from '../../lib/store';
 import { cloudLacks, serverLacks, type CloudLacks, type ServerLacks } from './cloudView';
 import { useCloudLink } from './cloudClient';
@@ -9,10 +10,15 @@ import { brainComputerView, useBrainComputer, useSandbox } from '../brain/brainS
  * and lid, the system's permissions, teach recording, the agent cursor, Vault payment cards. Nothing, on this Mac.
  */
 export function useCloudLacks(): CloudLacks {
-  const lacks = cloudLacks(useStore((s) => s.system));
+  const cloud = cloudLacks(useStore((s) => s.system));
+  const hears = useStore((s) => !!s.voice?.supported);
+  const lacks = IS_SELFHOST ? selfhostLacks(hears) : cloud;
   // teach mode records on a screen
   return useNoSandbox() ? { ...lacks, teach: true } : lacks;
 }
+
+/** What the person's own server can't do on its own page: it has no screen, no lid and nobody at it. Its Vault is whole. */
+export const selfhostLacks = (hears: boolean): CloudLacks => ({ voice: !hears, power: true, permissions: true, teach: true, agentCursor: true, vaultCards: false, background: true });
 
 /** On a cloud that is its account's brain with no computer on demand to open: its status is read only where there is one. */
 export function noSandbox(): boolean {

@@ -50,6 +50,8 @@ export interface AccountMenu {
   plan: AccountPlan;
   /** the person, for the Account row: their name or email, and their picture */
   who?: { label: string; leading?: ReactNode };
+  /** the page of the person's own server: nothing to buy, and support by email alone */
+  ownServer?: boolean;
   /** the dot on Support while a reply waits in the support chat */
   supportUnread?: ReactNode;
   on: {
@@ -72,12 +74,12 @@ export function accountMenuItems(a: AccountMenu): MenuItems {
       { label: t('ctx.createAccount'), icon: UserPlus, onSelect: a.on.createAccount },
     ]
     : [
-      ...(a.plan.upgrade ? [{ label: t('nav.account.upgrade'), icon: CircleArrowUp, onSelect: a.on.upgrade }] : []),
+      ...(a.plan.upgrade && !a.ownServer ? [{ label: t('nav.account.upgrade'), icon: CircleArrowUp, onSelect: a.on.upgrade }] : []),
       ...(a.plan.inviteTeam ? [{ label: t('nav.account.invite'), icon: UserPlus, onSelect: a.on.invite }] : []),
     ];
   const account: MenuItem[] = a.supported && a.signedIn ? [
     { label: a.who?.label ?? t('settings.page.account'), ...(a.who?.leading ? { leading: a.who.leading } : { icon: User }), onSelect: a.on.account },
-    { label: t('cloud.paywall.billing'), icon: CreditCard, onSelect: a.on.billing },
+    ...(a.ownServer ? [] : [{ label: t('cloud.paywall.billing'), icon: CreditCard, onSelect: a.on.billing }]),
   ] : [];
   return tidy([
     ...top,
@@ -85,7 +87,7 @@ export function accountMenuItems(a: AccountMenu): MenuItems {
     ...account,
     ...(account.length ? [sep] : []),
     { label: t('nav.account.mobile'), icon: Smartphone, onSelect: a.on.phone },
-    { label: t('nav.account.support'), icon: Headset, ...(a.supportUnread ? { hint: a.supportUnread } : {}), onSelect: () => {}, items: [
+    a.ownServer ? { label: t('nav.account.support'), icon: Mail, onSelect: a.on.email } : { label: t('nav.account.support'), icon: Headset, ...(a.supportUnread ? { hint: a.supportUnread } : {}), onSelect: () => {}, items: [
       { label: t('nav.account.chat'), icon: MessageCircle, onSelect: a.on.chat },
       { label: t('nav.account.email'), icon: Mail, onSelect: a.on.email },
     ] },

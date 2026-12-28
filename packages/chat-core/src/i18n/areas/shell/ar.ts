@@ -152,6 +152,7 @@ export default {
   'app.quitHint.hold': 'اضغط مطولًا على {keys} للإنهاء',
   'app.thisMac': 'هذا الـ Mac',
   'app.thisPc': 'هذا الحاسوب الشخصي',
+  'app.thisServer': 'هذا الخادم',
   'app.thisComputer': 'هذا الحاسوب',
   'app.error.noUploads': 'الرفع غير متاح هنا',
   'app.theTerminal': 'الطرفية',

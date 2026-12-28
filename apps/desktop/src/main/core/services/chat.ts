@@ -329,7 +329,11 @@ export class ChatService {
       log: (level, msg, meta) => this.ctx.log[level](`[runtime] ${msg}`, meta),
       secretEnv: (providerId, scope) => this.ctx.s.providers.secretEnv(providerId, scope),
       // a sign-in the user started (Antigravity's Google page): in their own browser
-      openAuthUrl: (_providerId, url) => void Promise.resolve(this.ctx.deps.openExternal(url)).catch((e) => this.ctx.log.warn('opening a sign-in page failed', errMsg(e))),
+      openAuthUrl: (_providerId, url) => {
+        // a server has none: whoever is on its web page gets the link
+        if (this.ctx.deps.webAddress) { this.ctx.s.notifications.notify({ title: 'Open this page to finish signing in', body: url, native: false }); return; }
+        void Promise.resolve(this.ctx.deps.openExternal(url)).catch((e) => this.ctx.log.warn('opening a sign-in page failed', errMsg(e)));
+      },
     };
     // the default bot says hello once the first-run setup is done (greet skips bots that have talked already)
     ctx.s.settings.onChange((next, prev) => {

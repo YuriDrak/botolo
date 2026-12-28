@@ -1,7 +1,7 @@
 import type { CloudAccountView } from '@appubot/protocol';
 import { onBrain, computerNameSteps, computerOfSlot, computerSlot, ownServers, serverPlaces, serverSignal, serverSlot, serverState, type ServerCheck, type ServerSignal, type ServerState } from '@appubot/chat-core';
 import { ui } from '../../lib/store';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { paywallStart } from './cloudAccount';
 import { switchComputer } from './cloudClient';
 import { cloudPhase, cloudTargets, computerAsView, extraComputers, hasPersonalPlan, mayAddComputer, ownComputerName, type CloudTarget } from './cloudView';
@@ -108,9 +108,9 @@ export function computerList({ view, supported, computer, team, macName, macShor
   ];
   return {
     computers,
-    canAdd: supported !== false && !own && !ownPending && !hasPersonalPlan(view),
+    canAdd: !IS_SELFHOST && supported !== false && !own && !ownPending && !hasPersonalPlan(view),
     // Add a computer: one more cloud computer may be added, or (where servers are offered) a server, for someone with a plan of their own
-    canAddMore: !!supported && (mayAddComputer(view, addRefusedAt) || (serverPlaces(view).show && hasPersonalPlan(view))),
+    canAddMore: !IS_SELFHOST && !!supported && (mayAddComputer(view, addRefusedAt) || (serverPlaces(view).show && hasPersonalPlan(view))),
   };
 }
 
@@ -120,7 +120,8 @@ export function computerList({ view, supported, computer, team, macName, macShor
  * computer of the person's own among them, both are there.
  */
 export function hidesComputers(view: CloudAccountView | null | undefined, computers: readonly Pick<ComputerEntry, 'team'>[]): boolean {
-  return IS_WEB && (!view || (onBrain(view) && computers.every((c) => onBrain(view, c.team))));
+  // (a server's own page has that server alone)
+  return IS_SELFHOST || IS_WEB && (!view || (onBrain(view) && computers.every((c) => onBrain(view, c.team))));
 }
 
 /** The person's own cloud computer in one word ("Sarthak’s Cloud Computer" → "Cloud": chat-core `computerNameSteps`). */

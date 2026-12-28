@@ -142,6 +142,7 @@ export default {
   'app.quitHint.hold': '{keys} を長押しして終了',
   'app.thisMac': 'このMac',
   'app.thisPc': 'このPC',
+  'app.thisServer': 'このサーバー',
   'app.thisComputer': 'このコンピューター',
   'app.error.noUploads': 'ここではアップロードを利用できません',
   'app.theTerminal': 'ターミナル',

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ExternalLink, Wifi } from '../../components/ui/icons';
 import { Badge, Button, Icon, SETTINGS_ROW, SETTINGS_ROW_BUTTON, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, cn } from '../../components/ui';
 import { native } from '../../lib/native';
-import { IS_MAC, PLATFORM } from '../../lib/platform';
+import { MACHINE_OS } from '../../lib/platform';
 import { machineParams, useT } from '../../lib/i18n';
 import { Trans } from '../../lib/Trans';
 import { useStore } from '../../lib/store';
@@ -46,7 +46,7 @@ export function TailscaleGuideSteps({ onPair }: { onPair?: () => void }) {
     <div className="space-y-4">
       <ol className="space-y-3.5">
         <GuideStep n={1} title={t('prefs.tailscale.step1', m)} done={ts?.installed}>
-          {IS_MAC ? t('prefs.tailscale.step1.body.mac') : t('prefs.tailscale.step1.body')}
+          {MACHINE_OS === 'darwin' ? t('prefs.tailscale.step1.body.mac') : t('prefs.tailscale.step1.body')}
           {!ts?.installed ? (
             <div className="mt-1.5">
               <Button size="xs" variant="secondary" icon={ExternalLink} onClick={() => void native().openExternal(DOWNLOAD)}>{t('prefs.tailscale.get')}</Button>
@@ -54,7 +54,7 @@ export function TailscaleGuideSteps({ onPair }: { onPair?: () => void }) {
           ) : null}
         </GuideStep>
         <GuideStep n={2} title={t('prefs.tailscale.step2', m)} done={signedIn}>
-          {IS_MAC ? t('prefs.tailscale.step2.body.mac') : PLATFORM === 'win32' ? t('prefs.tailscale.step2.body.win') : t('prefs.tailscale.step2.body.linux')}
+          {MACHINE_OS === 'darwin' ? t('prefs.tailscale.step2.body.mac') : MACHINE_OS === 'win32' ? t('prefs.tailscale.step2.body.win') : t('prefs.tailscale.step2.body.linux')}
           {ts?.loginName ? <> <Trans k="prefs.tailscale.signedIn" params={{ login: <span className="selectable font-mono text-fg-2">{ts.loginName}</span> }} /></> : null}
         </GuideStep>
         <GuideStep n={3} title={t('prefs.tailscale.step3')}>

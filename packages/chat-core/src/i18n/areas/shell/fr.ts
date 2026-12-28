@@ -144,6 +144,7 @@ export default {
   'app.quitHint.hold': 'Maintenez {keys} pour quitter',
   'app.thisMac': 'Ce Mac',
   'app.thisPc': 'Ce PC',
+  'app.thisServer': 'Ce serveur',
   'app.thisComputer': 'Cet ordinateur',
   'app.error.noUploads': 'Les envois de fichiers ne sont pas disponibles ici',
   'app.theTerminal': 'le terminal',

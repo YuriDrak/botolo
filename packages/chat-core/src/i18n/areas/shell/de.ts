@@ -144,6 +144,7 @@ export default {
   'app.quitHint.hold': '{keys} gedrückt halten zum Beenden',
   'app.thisMac': 'Dieser Mac',
   'app.thisPc': 'Dieser PC',
+  'app.thisServer': 'Dieser Server',
   'app.thisComputer': 'Dieser Computer',
   'app.error.noUploads': 'Hochladen ist hier nicht verfügbar',
   'app.theTerminal': 'das Terminal',

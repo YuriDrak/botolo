@@ -142,6 +142,7 @@ export default {
   'app.quitHint.hold': '종료하려면 {keys}를 길게 누르세요',
   'app.thisMac': '이 Mac',
   'app.thisPc': '이 PC',
+  'app.thisServer': '이 서버',
   'app.thisComputer': '이 컴퓨터',
   'app.error.noUploads': '여기서는 업로드할 수 없습니다',
   'app.theTerminal': '터미널',

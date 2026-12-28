@@ -161,6 +161,7 @@ export const en = {
   // this computer’s name when it has none of its own
   'app.thisMac': 'This Mac',
   'app.thisPc': 'This PC',
+  'app.thisServer': 'This server',
   'app.thisComputer': 'This computer',
   'app.error.noUploads': 'Uploads are not available here',
   'app.theTerminal': 'the terminal',

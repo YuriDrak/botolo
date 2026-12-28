@@ -3,7 +3,7 @@ import { ChevronDown, ChevronsUpDown } from '../../components/ui/icons';
 import { FIELD_CLASS, Icon, Menu, Spinner, cn } from '../../components/ui';
 import { ComputerIcon, useComputers } from './ComputerMenu';
 import type { CloudAccountView } from '@appubot/protocol';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { brainComputerView } from '../brain/brainSandbox';
 import { useCloud } from './cloudAccount';
 import { useCloudLink } from './cloudClient';
@@ -68,5 +68,6 @@ export function useMacRowsShown(): boolean {
   const { computers } = useComputers();
   const all = useAllShown(computers);
   const local = useCloudLink((s) => s.computer === 'local');
-  return local || !all;
+  // (a server has no desktop of its own for them)
+  return !IS_SELFHOST && (local || !all);
 }

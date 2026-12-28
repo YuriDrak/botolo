@@ -416,6 +416,10 @@ export const en = {
   'cloud.signIn.waiting.desc': 'Continue with Google, Apple or your email there. AppuBot comes back here by itself.',
   'cloud.signIn.desc': 'With Google, Apple or your email, in your browser. Bots on this computer never need an account.',
   'cloud.signIn.openAgain': 'Open again',
+  'cloud.signIn.paste': 'Continue with Google, Apple or your email there. It ends by opening an app this server doesn’t have: copy the link it opens (it starts with {start}) and paste it here.',
+  'cloud.signIn.pasteField': 'Link from the sign-in page',
+  'cloud.signIn.pasteBad': 'That isn’t the sign-in link. It starts with {start}.',
+  'cloud.signIn.finish': 'Finish signing in',
   'cloud.signIn.button': 'Sign in',
   // the notice above the cloud chat’s composer
   'cloud.stateNotice.onHold': 'Payment on hold',

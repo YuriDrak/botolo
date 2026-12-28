@@ -20,11 +20,13 @@ export const en = {
   'machine.mac': 'Mac',
   'machine.pc': 'PC',
   'machine.computer': 'computer',
+  'machine.server': 'server',
   // the phone itself (what the phone app's own language follows)
   'machine.phone': 'phone',
   'machine.thisMac': 'this Mac',
   'machine.thisPc': 'this PC',
   'machine.thisComputer': 'this computer',
+  'machine.thisServer': 'this server',
   // seen from the phone: the computer it is paired with
   'machine.yourMac': 'your Mac',
   'machine.yourPc': 'your PC',

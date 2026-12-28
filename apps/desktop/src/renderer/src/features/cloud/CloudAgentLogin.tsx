@@ -7,14 +7,14 @@ import { errorMessage, gateway, rpc } from '../../lib/gateway';
 import { native } from '../../lib/native';
 import { getLocale } from '@appubot/chat-core';
 import { machineParams, t, useT } from '../../lib/i18n';
-import { IS_MAC, IS_WEB } from '../../lib/platform';
+import { IS_MAC, IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { pushToast, setState, useStore } from '../../lib/store';
 import { pushDone } from '../../lib/done';
 import { ProviderMark } from '../providers/providerLogos';
 import { useBrainComputer } from '../brain/brainSandbox';
 import { cloudClientIfAny, useCloudLink } from './cloudClient';
 import { openBotComputer } from '../brain/SandboxList';
-import { cloudWords } from './cloudWords';
+import { cloudSays, cloudWords, type CloudWordsKey } from './cloudWords';
 import { pressedHere } from '../../lib/said';
 
 /*
@@ -32,6 +32,9 @@ import { pressedHere } from '../../lib/said';
  * - any agent: "Sign in on its desktop": its login runs on the cloud (a terminal or the cloud's browser) and Open
  *   desktop shows it; the last resort.
  */
+
+/** (a server's own page signs its agents in the same way, on the server it is the page of: no computer to name) */
+const said = (key: CloudWordsKey, params?: Record<string, string | number>): string => (IS_SELFHOST ? cloudSays(true, key, params) : cloudWords(key, params));
 
 /** a login with no link or code by then is one that only asks on the computer's own screen */
 const SILENT_LOGIN_MS = 20_000;
@@ -65,7 +68,7 @@ function ClaudeTokenDialog({ provider: p, onClose }: { provider: Provider; onClo
     try {
       const r = await rpc('providers.setKeys', { id: p.id, methodId: method?.id ?? CLAUDE_TOKEN_METHOD, values: { [CLAUDE_TOKEN_VAR]: value } });
       if (!r.ok) { setError(r.message ?? t('cloud.agents.badToken', { name: p.name })); return; }
-      pushDone({ title: cloudWords('cloud.agents.signedInCloud', { name: p.name }), body: r.message, level: 'success' });
+      pushDone({ title: said('cloud.agents.signedInCloud', { name: p.name }), body: r.message, level: 'success' });
       onClose();
     } catch (e) {
       setError(errorMessage(e));
@@ -79,7 +82,7 @@ function ClaudeTokenDialog({ provider: p, onClose }: { provider: Provider; onClo
       onClose={onClose}
       size="md"
       title={<span className="flex items-center gap-3"><ProviderMark provider={p} size={32} />{t('cloud.agents.claudeTitle')}</span>}
-      description={cloudWords('cloud.agents.claudeDesc', { thisMachine, name: p.name })}
+      description={said('cloud.agents.claudeDesc', { thisMachine, name: p.name })}
       footer={(
         <>
           <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
@@ -153,12 +156,12 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
   /** the login runs but has shown no link, code or prompt for a while (a terminal login that only asks in a menu) */
   const [silent, setSilent] = useState(false);
   // its progress comes as `provider.login` events from the computer running it (subscribed while the dialog is open)
-  useEffect(() => (here ? gateway() : cloudClientIfAny())?.onAny((event, payload) => {
+  useEffect(() => (here || IS_SELFHOST ? gateway() : cloudClientIfAny())?.onAny((event, payload) => {
     if (event !== 'provider.login') return;
     const l = payload as DeviceLogin;
     if (l.id !== p.id) return;
     setLogin(l);
-    if (l.state === 'done') pushDone({ title: here ? t('cloud.agents.signedInHere', { name: p.name }) : cloudWords('cloud.agents.signedInCloud', { name: p.name }), level: 'success' });
+    if (l.state === 'done') pushDone({ title: here ? t('cloud.agents.signedInHere', { name: p.name }) : said('cloud.agents.signedInCloud', { name: p.name }), level: 'success' });
   }), [p.id]);
   // started once (a second mount in development must not start a second login)
   useEffect(() => {
@@ -231,7 +234,7 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
       size="sm"
       title={<span className="flex items-center gap-3"><ProviderMark provider={p} size={32} />{t('cloud.agents.signInTo', { name: p.name })}</span>}
       description={browser
-        ? cloudWords('cloud.agents.desc.browser', { thisMachine })
+        ? said('cloud.agents.desc.browser', { thisMachine })
         : here && pasteWhat === 'code' ? t('cloud.agents.desc.hereCode', { name: p.name })
         : pasteWhat === 'code' ? t('cloud.agents.desc.code')
           : pasteWhat === 'address' ? t('cloud.agents.desc.address')
@@ -239,7 +242,7 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
       footer={<Button variant={login?.state === 'done' ? 'primary' : 'ghost'} onClick={close}>{login?.state === 'done' ? t('cloud.agents.done') : t('common.cancel')}</Button>}
     >
       {login?.state === 'done' ? (
-        <p className="flex items-center gap-2 text-copy text-success"><Check size={16} /> {here ? t('cloud.agents.doneHere', { name: p.name }) : cloudWords('cloud.agents.doneCloud', { name: p.name })}</p>
+        <p className="flex items-center gap-2 text-copy text-success"><Check size={16} /> {here ? t('cloud.agents.doneHere', { name: p.name }) : said('cloud.agents.doneCloud', { name: p.name })}</p>
       ) : failed ? (
         <div className="flex flex-col gap-3">
           <p className="selectable text-copy text-danger">{error ?? login?.message ?? t('cloud.agents.didntStart', { name: p.name })}</p>
@@ -247,7 +250,7 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
         </div>
       ) : browser ? (
         <div className="flex flex-col items-center gap-3 py-2">
-          <p className="flex items-center gap-2 text-copy text-muted"><Spinner size={14} /> {relay?.state === 'finishing' || login?.message ? cloudWords('cloud.agents.finishing') : t('cloud.agents.waitingBrowser')}</p>
+          <p className="flex items-center gap-2 text-copy text-muted"><Spinner size={14} /> {relay?.state === 'finishing' || login?.message ? said('cloud.agents.finishing') : t('cloud.agents.waitingBrowser')}</p>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" icon={ExternalLink} onClick={() => void native().openExternal(way.url)}>{t('cloud.agents.openAgain')}</Button>
             <Button size="sm" variant="ghost" onClick={() => { if (relayed.current !== null) void native().authRelayCancel?.(relayed.current).catch(() => undefined); setManual(true); }}>{login?.prompt ? t('cloud.agents.useCode') : t('cloud.agents.pasteAddress')}</Button>
@@ -277,11 +280,11 @@ function DeviceLoginDialog({ provider: p, method, onClose, others = [], here = f
         </div>
       ) : silent ? (
         <div className="flex flex-col gap-3">
-          <p className="text-copy text-muted">{here ? t('cloud.agents.silentHere', { name: p.name, terminal: terminal() }) : t('cloud.agents.silentCloud', { name: p.name })}</p>
+          <p className="text-copy text-muted">{here || IS_SELFHOST ? t('cloud.agents.silentHere', { name: p.name, terminal: terminal() }) : t('cloud.agents.silentCloud', { name: p.name })}</p>
           <div className="flex items-center gap-2">
             {here
               ? <Button size="sm" variant="outline" icon={Terminal} onClick={() => { close(); void signInInTerminal(p, method); }}>{t('cloud.agents.useTerminal', { terminal: terminal() })}</Button>
-              : <Button size="sm" variant="outline" onClick={() => { close(); void signInOnDesktop(p, p.authMethods.find((m) => !m.vars?.length)); }}>{t('cloud.agents.onItsScreen')}</Button>}
+              : IS_SELFHOST ? null : <Button size="sm" variant="outline" onClick={() => { close(); void signInOnDesktop(p, p.authMethods.find((m) => !m.vars?.length)); }}>{t('cloud.agents.onItsScreen')}</Button>}
             <Button size="sm" variant="ghost" onClick={() => setSilent(false)}>{t('cloud.agents.keepWaiting')}</Button>
           </div>
         </div>
@@ -329,7 +332,7 @@ async function signInOnDesktop(p: Provider, m: AuthMethod | undefined): Promise<
   if (!(await openBotComputer(null, { signIn: p.name }))) return;
   try {
     const r = await rpc('providers.authenticate', { id: p.id, methodId: m?.id }, { timeoutMs: 15 * 60_000 });
-    (r.ok ? pushDone : pushToast)({ title: r.ok ? cloudWords('cloud.agents.signedInCloud', { name: p.name }) : t('cloud.agents.finishDesktop'), body: r.message, level: r.ok ? 'success' : 'info' });
+    (r.ok ? pushDone : pushToast)({ title: r.ok ? said('cloud.agents.signedInCloud', { name: p.name }) : t('cloud.agents.finishDesktop'), body: r.message, level: r.ok ? 'success' : 'info' });
   } catch (e) {
     pushToast({ title: t('cloud.agents.couldntSignIn', { name: p.name }), body: errorMessage(e), level: 'error' });
   }
@@ -344,10 +347,11 @@ export function CloudLoginButton({ provider: p, variant, onKeys }: { provider: P
   const t = useT();
   const [dialog, setDialog] = useState<'claude' | 'device' | null>(null);
   const base = providerBase(p.id);
-  const keyLogins = p.authMethods.filter((m) => m.vars?.length && !m.vars.some((v) => v.name === CLAUDE_TOKEN_VAR));
+  // on a server's own page Claude's token is typed as any key is: there is no other computer here to make it on
+  const keyLogins = p.authMethods.filter((m) => m.vars?.length && (IS_SELFHOST || !m.vars.some((v) => v.name === CLAUDE_TOKEN_VAR)));
   const device = base === 'codex' ? p.authMethods.find((m) => /device/i.test(`${m.id} ${m.name}`)) : undefined;
   const others = [
-    ...(base === 'claude-code' ? [{ label: t('cloud.agents.pasteToken'), onSelect: () => setDialog('claude') }] : []),
+    ...(base === 'claude-code' && !IS_SELFHOST ? [{ label: t('cloud.agents.pasteToken'), onSelect: () => setDialog('claude') }] : []),
     ...keyLogins.map((m) => ({ label: t('cloud.agents.use', { name: m.name }), onSelect: () => onKeys(m) })),
   ];
   const dialogs = (
@@ -366,7 +370,9 @@ export function CloudLoginButton({ provider: p, variant, onKeys }: { provider: P
   }
   const items: MenuItem[] = [
     ...keyLogins.map((m): MenuItem => ({ label: m.name, icon: KeyRound, ...(m.description ? { hint: m.description } : {}), onSelect: () => onKeys(m) })),
-    { label: t('cloud.agents.onDesktop'), icon: Monitor, hint: t('cloud.agents.onDesktopHint'), onSelect: () => void signInOnDesktop(p, p.authMethods.find((m) => !m.vars?.length)) },
+    // (a server has no screen: what it answers says how that agent signs in)
+    IS_SELFHOST ? { label: t('cloud.agents.logIn'), icon: LogIn, onSelect: () => void signInInTerminal(p, p.authMethods.find((m) => !m.vars?.length)) }
+      : { label: t('cloud.agents.onDesktop'), icon: Monitor, hint: t('cloud.agents.onDesktopHint'), onSelect: () => void signInOnDesktop(p, p.authMethods.find((m) => !m.vars?.length)) },
   ];
   return (
     <>

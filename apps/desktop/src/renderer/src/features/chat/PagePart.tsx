@@ -23,7 +23,7 @@ import { useIsDark } from '../../lib/theme';
 import { useCloud } from '../cloud/cloudAccount';
 import { useCloudLink } from '../cloud/cloudClient';
 import { lostComputers } from '../cloud/remoteFileCore';
-import { useRemoteComputer } from '../cloud/remoteFiles';
+import { OWN_SERVER, useRemoteComputer } from '../cloud/remoteFiles';
 import { remotePagePath, type PageCopy } from '../cloud/remotePages';
 import { FramePool } from './framePool';
 import { useT } from '../../lib/i18n';
@@ -51,7 +51,9 @@ const fitHeight = (natural: number, max = MAX_H): number => Math.max(MIN_H, Math
 
 /** Where the page loads from this run (its viewing key changes when the app restarts), and the id it reports under. */
 export function usePageSrc(file: { id: string; name: string }, dark: boolean): { src: string | null | 'error'; tag: string; key: string } {
-  const remote = useRemoteComputer();
+  // (a server's own page shows its pages from the gateway behind it, as this Mac's window does)
+  const on = useRemoteComputer();
+  const remote = on === OWN_SERVER ? null : on;
   const team = useCloudLink((s) => s.team);
   // a remote page is fetched only while its computer is connected (never waking it); a copy already here shows at once
   const fetchable = useCloudLink((s) => s.conn === 'connected');

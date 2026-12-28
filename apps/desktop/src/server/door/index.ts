@@ -19,12 +19,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { isIP } from 'node:net';
 import type { Duplex } from 'node:stream';
+import type { DirectoryFetch } from '@appubot/chat-core';
 import QRCode from 'qrcode';
 import { WebSocketServer } from 'ws';
 import { IMESSAGE_SIGNED_IN_PATH, UPLOAD_MAX, isLoopbackAddress, plainIp } from '@appubot/protocol';
 import { errMsg, sha256, type Logger } from '../../main/core/util';
 import { TryLimits } from './limits';
 import { KNOWN_MAX_MS, LoginStore, SESSION_MAX_MS, type SignedIn, type StoredSession, type Visitor } from './loginStore';
+import { marketplaceFile } from './marketplace';
 import { DOOR_ASSETS, loginPage, returnPage, setupPage } from './pages';
 import { checkPassword, hashPassword, passwordProblem } from './password';
 import { DOOR_CSP, RETURN_CSP, RUNNING_DESTS, baseHeaders, fileHeaders, pageHeaders, type Headers } from './policy';
@@ -45,6 +47,8 @@ export interface DoorOptions {
   gateway: { port(): number; ownerToken: string };
   log: Logger;
   name?: string;
+  /** the tests' stand-in for appu.bot */
+  directoryFetch?: DirectoryFetch;
 }
 
 /** a socket closed with this: signed out, there is no point in trying again without signing in */
@@ -332,6 +336,18 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
       if (kind === 'files') forward(req, res, session, path, keep(url.searchParams, ['download']), true, (a) => ((a.statusCode ?? 500) < 400 ? fileHeaders(a.headers['content-type']) : {}));
       // these check the page's own viewing key (`v`), so they get no token
       else forward(req, res, session, path, keep(url.searchParams, ['v', 'theme', 'font', 'still', 'at']), false, (a) => ((a.statusCode ?? 500) < 400 ? pageHeaders(a.headers['content-security-policy'] as string | undefined) : {}));
+      return;
+    }
+    // the Marketplace's lists and a bot's file: these addresses of appu.bot alone, each checked as the desktop app checks it
+    const slug = /^\/directory\/([a-z0-9-]{1,100})\.appubot$/.exec(path)?.[1];
+    if (slug || path === '/bots/index.json' || path === '/skills/index.json') {
+      const get: DirectoryFetch = o.directoryFetch ?? ((u, init) => fetch(u, init));
+      try {
+        send(res, 200, { 'content-type': 'application/json' }, await marketplaceFile(get, path, slug));
+      } catch (e) {
+        log.warn(`door: ${path} could not be read from appu.bot`, errMsg(e));
+        throw new Refusal(502, 'The Marketplace can’t be reached. Try again.');
+      }
       return;
     }
     // the rest of the gateway and of the door is no app path: say so instead of answering with the app

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ButtonHTMLAttributes } from 'react';
 import { useT } from '../../lib/i18n';
 import { AppWindow, MoreHorizontal, PinOff, Plus, Search, User, type LucideIcon } from '../ui/icons';
 import { Icon, Menu, Tooltip, cn, contextMenu } from '../ui';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { commandLabel } from '../../lib/keys';
 import { anyWorkflowWaits } from '../../features/workflows/openWorkflows';
 import { RAIL_WIDTH, getState, setState, ui, useStore } from '../../lib/store';
@@ -204,11 +204,13 @@ function AccountButton() {
     supported,
     signingIn,
     plan,
+    ownServer: IS_SELFHOST,
     ...(unread ? { supportUnread: <span role="img" aria-label={t('sidebar.unread')} data-dot="unread" className={MENU_DOT} /> } : {}),
     ...(email && name ? { who: { label: name, leading: <PersonAvatar email={email} name={view?.account?.name} size={16} photoUrl={view?.account?.photoUrl} /> } } : {}),
     on: {
-      signIn: () => void signInToCloud(),
-      createAccount: () => void signInToCloud({ signup: true }),
+      // a server's own page finishes a sign-in in Settings › Account, where what it comes back with is pasted
+      signIn: () => { if (IS_SELFHOST) openSettingsHere('account'); void signInToCloud(); },
+      createAccount: () => { if (IS_SELFHOST) openSettingsHere('account'); void signInToCloud({ signup: true }); },
       account: () => openSettingsHere('account'),
       billing: () => ui.openBilling(),
       upgrade,

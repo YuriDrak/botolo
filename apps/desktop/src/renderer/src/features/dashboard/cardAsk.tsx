@@ -12,7 +12,7 @@ import { useCloudLink } from '../cloud/cloudClient';
 import { useThisComputer } from '../cloud/thisComputer';
 import { activeComputer, connectionRole, gateway, rpc } from '../../lib/gateway';
 import { toastCallError } from '../../lib/actions';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { remember } from '../../lib/remembered';
 import { useLocale, useT } from '../../lib/i18n';
 
@@ -33,7 +33,7 @@ function useCanAllow(): boolean {
   const slot = useCloudLink((s) => s.team);
   useCloudLink((s) => s.conn);
   const active = activeComputer();
-  return canAllowHere({ web: IS_WEB, active, slot, wire: active === 'cloud' && isBrainWireClient(gateway()), role: connectionRole() });
+  return canAllowHere({ web: IS_WEB && !IS_SELFHOST, active, slot, wire: active === 'cloud' && isBrainWireClient(gateway()), role: connectionRole() });
 }
 
 /** a box narrower than this breaks a request into a few letters a line, and has no room for the two answers */

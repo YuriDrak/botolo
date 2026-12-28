@@ -8,7 +8,7 @@ import {
 import { useNow } from '../../../lib/hooks';
 import { machineParams, t, tn, useT } from '../../../lib/i18n';
 import { useMacName } from '../../../lib/macName';
-import { IS_WEB } from '../../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../../lib/platform';
 import { ui } from '../../../lib/store';
 import { deleteCloudAccount, fixStart, signOutOfCloud, useCloud } from '../../cloud/cloudAccount';
 import { forgetCloud } from '../../cloud/cloudClient';
@@ -225,7 +225,7 @@ function PlanGroup({ view }: { view: CloudAccountView }) {
   const plan = view.signedIn ? view.computer?.plan?.name ?? (sub ? planName(view, sub.plan) : '') : '';
   return (
     <SettingsGroup>
-      <OpenRow title={t('settings.page.billing')} value={plan} onOpen={() => ui.openBilling()} />
+      {IS_SELFHOST ? null : <OpenRow title={t('settings.page.billing')} value={plan} onOpen={() => ui.openBilling()} />}
       <OpenRow title={t('settings.page.usage')} onOpen={() => ui.openSettings('usage')} />
     </SettingsGroup>
   );

@@ -709,6 +709,12 @@ export const en = {
   'prefs.pair.signIn.title': 'Sign in to pair a phone',
   'prefs.pair.signIn.body': 'Phones connect to {thisMachine} only when both are signed in to AppuBot, on the same Wi-Fi, over Tailscale or from anywhere. Your bots keep working on {thisMachine} either way.',
   'prefs.pair.signIn.desc': 'With Google, Apple or your email, in your browser. The pairing code shows up here once you’re back.',
+  'prefs.session.title': 'This web page',
+  'prefs.session.here': 'Sign out of this page',
+  'prefs.session.here.desc': 'Only in this browser. Your bots keep working, and your AppuBot account stays signed in on the server.',
+  'prefs.session.everywhere': 'Sign out everywhere',
+  'prefs.session.everywhere.desc': 'Every browser has to sign in to this page again. Paired phones stay paired.',
+  'prefs.session.failed': 'Couldn’t sign out of this page',
   'prefs.pair.title': 'Pair a phone',
   // {name}: a remote computer's name
   'prefs.pair.remote.body': 'Install AppuBot on your phone and sign in with the same account in its Settings › Account: {name} shows up there, no code needed. Pairing here is for {thisMachine}.',

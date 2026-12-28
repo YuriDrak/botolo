@@ -6,6 +6,7 @@
  */
 import { cloudFilesDir, serverSlot } from '@appubot/chat-core';
 import { create } from 'zustand';
+import { IS_SELFHOST } from './platform';
 import { computerOnScreen } from './store';
 
 const KEY = 'appubot.deletedFiles';
@@ -39,7 +40,8 @@ export function markDeleted(computer: string | null, ids: readonly string[]): vo
 /** The same, from the computer on screen. */
 export function filesDeleted(ids: readonly string[]): void {
   const on = computerOnScreen();
-  markDeleted(on === 'local' ? null : cloudFilesDir(on.startsWith('server:') ? serverSlot(on.slice(7)) : on.slice('cloud:'.length)), ids);
+  // (a server's own page has a name for its server: remoteFiles.ts `OWN_SERVER`)
+  markDeleted(on === 'local' ? (IS_SELFHOST ? 'self' : null) : cloudFilesDir(on.startsWith('server:') ? serverSlot(on.slice(7)) : on.slice('cloud:'.length)), ids);
 }
 
 if (typeof window !== 'undefined') {

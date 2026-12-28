@@ -144,6 +144,7 @@ export default {
   'app.quitHint.hold': 'Houd {keys} ingedrukt om te stoppen',
   'app.thisMac': 'Deze Mac',
   'app.thisPc': 'Deze pc',
+  'app.thisServer': 'Deze server',
   'app.thisComputer': 'Deze computer',
   'app.error.noUploads': 'Uploaden is hier niet beschikbaar',
   'app.theTerminal': 'de terminal',

@@ -144,6 +144,7 @@ export default {
   'app.quitHint.hold': 'Çıkmak için {keys} tuşunu basılı tutun',
   'app.thisMac': 'Bu Mac',
   'app.thisPc': 'Bu PC',
+  'app.thisServer': 'Bu sunucu',
   'app.thisComputer': 'Bu bilgisayar',
   'app.error.noUploads': 'Yükleme burada kullanılamıyor',
   'app.theTerminal': 'terminal',

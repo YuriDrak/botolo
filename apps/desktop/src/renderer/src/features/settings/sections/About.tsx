@@ -7,7 +7,7 @@ import { Button, Logo, Tooltip, cn } from '../../../components/ui';
 import { macCall, refreshMacSystem, useAppUpdate, useMacSystem } from '../../../lib/thisMac';
 import { FOUNDER_X_HANDLE, FOUNDER_X_URL, TELEGRAM_GROUP_HANDLE, TELEGRAM_GROUP_URL, X_HANDLE, X_URL } from '../../../lib/links';
 import { openSupport } from '../../support/support';
-import { IS_WEB } from '../../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../../lib/platform';
 import { restartToUpdate } from '../../update/restartToUpdate';
 import { native } from '../../../lib/native';
 import { CREDITS_TITLE, LINKS_TITLE, settingAnchorId } from '../nav';
@@ -112,9 +112,9 @@ export function AboutSection() {
       </SettingsCard>
 
       <SettingsGroup title={LINKS_TITLE}>
-        <SettingRow title={t('prefs.about.chat')} description={t('prefs.about.chat.desc')}>
+        {IS_SELFHOST ? null : <SettingRow title={t('prefs.about.chat')} description={t('prefs.about.chat.desc')}>
           <Button size="sm" variant="outline" icon={MessageCircle} onClick={() => openSupport()}>{t('prefs.about.openChat')}</Button>
-        </SettingRow>
+        </SettingRow>}
         {links().map((l) => (
           <SettingRow key={l.links[0]!.url} title={l.title}>
             <div className="flex flex-wrap justify-end gap-2">

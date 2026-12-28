@@ -27,7 +27,7 @@ import { native } from '../../lib/native';
 import { machineParams, t } from '../../lib/i18n';
 import { macName } from '../../lib/macName';
 import { blobUrl, dropBlobUrl } from '../../lib/blobUrl';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { dismissToast, getState, isSideView, pushToast, setState, setToastComputer, ui, useStore, type AppState } from '../../lib/store';
 import type { CloudConnection, CloudServerConnection } from '@appubot/protocol';
 import { busyKey, cloudCall, cloudConnection, loadCloud, pairCloud, useCloud } from './cloudAccount';
@@ -84,6 +84,8 @@ const LAUNCHED_ON_CLOUD_KEY = 'appubot:launchedOnCloud';
 /** Whether this launch will most likely end on a cloud computer: the splash then stays up until it has (`placing`). */
 function expectsCloudAtLaunch(): boolean {
   if (isSideView()) return false;
+  // a server's own page is always on that server
+  if (IS_SELFHOST) return false;
   // the web build has no computer of its own: it always opens on a cloud computer when there is one
   if (IS_WEB) return true;
   try { return !!savedCloudComputer(localStorage.getItem(LAST_COMPUTER_KEY)) || localStorage.getItem(LAUNCHED_ON_CLOUD_KEY) === '1'; } catch { return false; }

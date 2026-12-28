@@ -10,7 +10,7 @@ import { botMenuItems, groupMenuItems, newMenuItems, type FolderMove } from './r
 import { exportBot } from '../../features/bots/botFileActions';
 import { call, deleteBot, duplicateBot, openBot, openBotDetails, openThread, setPinned } from '../../lib/actions';
 import { localGateway, serverHas } from '../../lib/gateway';
-import { IS_WEB, shortcut } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB, shortcut } from '../../lib/platform';
 import { TAB_ROW } from '../../lib/tabRow';
 import { useOffscreenPause } from '../../lib/away';
 import { commandLabel } from '../../lib/keys';
@@ -461,7 +461,7 @@ function useBotMenu({ bot, where, chat, unread, threadsOf }: {
     unread,
     canMarkUnread: !!chat && !onScreen,
     groups: away ? true : groupsHere,
-    workspace: !remote,
+    workspace: !remote && !IS_SELFHOST,
     on: {
       open: () => {
         if (where?.away) { openAway(where, bot, chat); return; }

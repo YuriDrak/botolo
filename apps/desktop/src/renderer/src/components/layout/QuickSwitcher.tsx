@@ -6,7 +6,7 @@ import { BotAvatar, Dialog, Icon, Kbd, cn } from '../ui';
 import { PanelTabs } from '../ui/PanelTabs';
 import { openBot, openThread, updateBot } from '../../lib/actions';
 import { buildRoster, effortsFor, messageRawText, threadTitle, timeAgo } from '@appubot/chat-core';
-import { COMPUTER_USE, TEACH, shortcut } from '../../lib/platform';
+import { COMPUTER_USE, IS_SELFHOST, TEACH, shortcut } from '../../lib/platform';
 import { chordLabel, chordOf, commandLabel } from '../../lib/keys';
 import { getState, macSettingsOf, ui, useStore } from '../../lib/store';
 import { setThreadEffort, setThreadModel } from '../../lib/choices';
@@ -175,7 +175,7 @@ function actions(botId: string | null, sub: Record<PageId, Page | null>): Row[] 
     }, undefined, 'computer use mode')] : []),
     ...page('theme', t('nav.palette.action.theme'), 'appearance dark light mode colour color'),
     // found by what people type when they need help, not only by the label
-    a('support', MessageCircle, t('nav.palette.action.supportChat'), () => openSupport(), undefined, 'help contact feedback bug problem question'),
+    ...(IS_SELFHOST ? [] : [a('support', MessageCircle, t('nav.palette.action.supportChat'), () => openSupport(), undefined, 'help contact feedback bug problem question')]),
     a('email-support', Mail, t('nav.palette.action.supportEmail', { email: 'sarthak@appubot.com' }), emailSupport, undefined, 'help contact feedback bug problem mail'),
     a('whats-new', Sparkles, t('settings.page.whats-new'), openWhatsNew, undefined, 'changelog release notes'),
     a('update', RefreshCw, t('nav.palette.action.update'), () => void macCall('system.checkForUpdate', {}, { errorTitle: t('nav.palette.action.updateFailed') }), undefined, 'upgrade version'),

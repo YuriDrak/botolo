@@ -4,7 +4,7 @@ import type { AuthMethod, Provider } from '@appubot/protocol';
 import { deviceSignIn, providerLogin, signsInHere } from '@appubot/chat-core';
 import { Badge, Button, Menu, cn, type MenuItem } from '../../components/ui';
 import { call, confirm } from '../../lib/actions';
-import { terminalLabel } from '../../lib/platform';
+import { IS_SELFHOST, terminalLabel } from '../../lib/platform';
 import { machineParams, t, useT } from '../../lib/i18n';
 import { LockedButton } from '../billing/Locked';
 import { useThisComputer } from '../cloud/thisComputer';
@@ -61,7 +61,8 @@ export function ProviderActions({ provider: p, className, compact, more = [] }: 
   const v = providerLogin(p);
   const methods = p.authMethods;
   // on the cloud computer: Claude Code's token from this Mac, Codex's device code, or the cloud desktop
-  const onCloud = useCloudLink((s) => s.computer === 'cloud');
+  // (a server's own page signs in the same way: the browser is on another machine than the agent)
+  const onCloud = useCloudLink((s) => s.computer === 'cloud') || IS_SELFHOST;
   const computer = useThisComputer();
 
   const install = async () => {
@@ -88,7 +89,8 @@ export function ProviderActions({ provider: p, className, compact, more = [] }: 
   // a failed turn's Sign in (`ui.signInToAgent`): the sign-in starts as this row shows (on the cloud computer the row
   // only lights up: its sign-in runs from there)
   useEffect(() => {
-    if (!compact && ui.takeAgentSignIn(p.id) && !onCloud) void login();
+    if (compact || !ui.takeAgentSignIn(p.id)) return;
+    if (!onCloud) void login(); else if (IS_SELFHOST && deviceSignIn(p)) setSignIn(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const logout = () =>

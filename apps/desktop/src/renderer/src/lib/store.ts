@@ -9,7 +9,7 @@ import { absorbLocals, compareMessages, copyOfReply, dropReply, settleLocal } fr
 import { activeComputer, type ConnectionState } from './gateway';
 import { markOnce } from './perfMarks';
 import { isNarrow } from './narrowWidth';
-import { COMPUTER_USE, IS_WEB } from './platform';
+import { COMPUTER_USE, IS_SELFHOST, IS_WEB } from './platform';
 import { changeSaid, say, unsay, useSaid, type Place } from './said';
 
 /** `overview`: the bot and its boxes, none open; `computer`: your AppuBot computer's screen (only while the app is on a remote computer) */
@@ -956,11 +956,13 @@ export const ui = {
   openRight(tab: RightTab): void { setState({ rightOpen: true, rightTab: tab }); },
   /** Settings › Billing, scrolled to `target` if given; the Plans screen over what is on screen where Billing has nothing else. */
   openBilling(target?: string): void {
+    // (a server's own page sells nothing)
+    if (IS_SELFHOST) { showSettings('account'); return; }
     const plans = billingPlans(target);
     if (plans) ui.openPlans(plans); else showSettings('billing', target);
   },
   /** The Plans screen, full-window over whatever is on screen (Settings too); closing it goes back there. */
-  openPlans(target: PlansTarget = { kind: 'auto' }): void { setState({ plans: target }); },
+  openPlans(target: PlansTarget = { kind: 'auto' }): void { if (!IS_SELFHOST) setState({ plans: target }); },
   closePlans(): void { setState({ plans: null }); },
   /** A Settings page, or the page a section is on, scrolled to that section (or to `target`); Billing (and the old Cloud page main still names) by `openBilling`. */
   openSettings(asked?: SettingsSection | LegacySettingsSection, target?: string): void {

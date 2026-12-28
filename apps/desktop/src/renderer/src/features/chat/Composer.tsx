@@ -15,7 +15,7 @@ import { Icon, Menu, Tooltip, cn, contextMenu, type MenuItem } from '../../compo
 import { call, questionWaitingIn } from '../../lib/actions';
 import { basename, mentionChoices, mentionQuery } from '@appubot/chat-core';
 import { appearanceNow, isSendKey } from '../../lib/appearance';
-import { PLATFORM, TEACH } from '../../lib/platform';
+import { IS_SELFHOST, PLATFORM, TEACH } from '../../lib/platform';
 import { useCloudLacks } from '../cloud/useCloudLacks';
 import { native } from '../../lib/native';
 import { getState, pushToast, ui, useStore } from '../../lib/store';
@@ -51,7 +51,7 @@ import { Popover } from '../../components/ui';
 import { applyDraftEdit, continueList, nestList } from './listEdit';
 import { EDIT_SEND_EVENT, type EditSendRequest } from './editSend';
 import { tooBig } from './remoteAttachments';
-import { cloudWords } from '../cloud/cloudWords';
+import { cloudSays, cloudWords } from '../cloud/cloudWords';
 
 export interface ComposerProps {
   thread?: Thread;
@@ -520,7 +520,7 @@ export function Composer({ thread, bot, draftKey, placeholder, onSend, autoFocus
   /** Files to carry over to a remote computer (the size check happens here, so a file too big is refused at once). */
   const keepFiles = useCallback((picked: globalThis.File[]) => {
     const big = tooBig(picked);
-    if (big) pushToast({ title: t('chat.composer.tooBig', { name: big.name }), body: cloudWords('chat.composer.tooBigBody'), level: 'error' });
+    if (big) pushToast({ title: t('chat.composer.tooBig', { name: big.name }), body: IS_SELFHOST ? cloudSays(true, 'chat.composer.tooBigBody') : cloudWords('chat.composer.tooBigBody'), level: 'error' });
     const ok = picked.filter((f) => f !== big);
     if (ok.length) setFiles((cur) => [...cur, ...ok]);
   }, []);

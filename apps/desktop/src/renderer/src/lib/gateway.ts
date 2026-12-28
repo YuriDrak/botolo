@@ -93,7 +93,7 @@ export function initGateway(): Promise<GatewayLike> {
     if (import.meta.env.VITE_APPUBOT_MOCK === '1') {
       const { createMockGateway } = await import('../dev/MockGateway');
       client = createMockGateway();
-    } else if (import.meta.env.VITE_APPUBOT_WEB === '1') {
+    } else if (import.meta.env.VITE_APPUBOT_WEB === '1' && import.meta.env.VITE_APPUBOT_SELFHOST !== '1') {
       // the web build: no Mac of its own, the account and the window's settings in the tab (web/webCore.ts)
       const { createWebCore } = await import('../web/webCore');
       client = createWebCore();
@@ -107,6 +107,8 @@ export function initGateway(): Promise<GatewayLike> {
         features: CLIENT_FEATURES,
         log: (...args: unknown[]) => console.warn('[gateway]', ...args),
       });
+      // a server's own page: a socket turned away may be this browser signed out of it
+      if (import.meta.env.VITE_APPUBOT_SELFHOST === '1') (await import('../web/doorState')).watchDoor(client);
     }
     return client;
   })();

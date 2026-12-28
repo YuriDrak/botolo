@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { LogIn } from '../../components/ui/icons';
 import { Button, SETTINGS_ROW, SETTINGS_ROW_DESCRIPTION, SETTINGS_ROW_TITLE, cn } from '../../components/ui';
+import { CLOUD_SIGNED_IN_LINK } from '@appubot/protocol';
 import { useT } from '../../lib/i18n';
+import { IS_SELFHOST } from '../../lib/platform';
 import { ACCOUNT_YOU_TITLE, settingAnchorId } from '../settings/nav';
 import { signInToCloud, useCloud } from './cloudAccount';
+import { PasteSignIn } from './PasteSignIn';
 
 /** The row's search anchor (Settings › Account while signed out). */
 const ANCHOR = settingAnchorId(ACCOUNT_YOU_TITLE);
@@ -35,9 +38,10 @@ export function CloudSignIn({ className, description }: { className?: string; de
         <h3 className={SETTINGS_ROW_TITLE}>{waiting ? t('cloud.signIn.waiting') : t('cloud.signIn.title')}</h3>
         <p className={SETTINGS_ROW_DESCRIPTION}>
           {waiting
-            ? t('cloud.signIn.waiting.desc')
+            ? IS_SELFHOST ? t('cloud.signIn.paste', { start: CLOUD_SIGNED_IN_LINK }) : t('cloud.signIn.waiting.desc')
             : description ?? t('cloud.signIn.desc')}
         </p>
+        {waiting && IS_SELFHOST ? <div className="pt-2"><PasteSignIn /></div> : null}
         {error && !waiting ? <p className="selectable text-note text-danger">{error}</p> : null}
       </div>
       <Button

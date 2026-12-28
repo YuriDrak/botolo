@@ -9,6 +9,8 @@ import { getState, setState, useStore } from '../../lib/store';
 import { useCloudLink } from '../cloud/cloudClient';
 import { listenForAppsSignIn, onCloud, startCloudConnect, startCloudSignIn } from './cloudApps';
 import { t as tr } from '../../lib/i18n';
+import { native } from '../../lib/native';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { track } from '../../lib/analytics';
 
 /* Data for the Apps directory: a catalog cache (the gateway has the whole directory, shipped with the app; a query
@@ -232,11 +234,14 @@ export function addOnArrival(t: AppToolkit | undefined, status: AppsStatus, conn
   if (status.pending.includes(t.slug) || (t.authKind === 'none' && !isDirectApp(t.slug))) return 'show';
   return (conns ?? []).some((c) => c.slug === t.slug && c.status === 'ACTIVE') ? 'show' : 'add';
 }
+/** A server's own page opens a sign-in itself: the server has no browser, and the sign-in comes back to its address. */
+const openHere = async (url: string | undefined): Promise<void> => { if (url) await native().openExternal(url); };
+
 /** Start connecting an app: Composio's page for it (sign-in, or the key it needs) in the browser. */
 export async function startConnect(t: AppToolkit): Promise<boolean> {
   // signed out: sign in first, then this app (`useAppsLive`); an app on its own server needs no Composio sign-in
   if (!isDirectApp(t.slug) && !useStore.getState().apps?.configured) {
-    if (import.meta.env.VITE_APPUBOT_WEB === '1') { await turnOnAppsOnWeb(t.slug); return false; }
+    if (IS_WEB && !IS_SELFHOST) { await turnOnAppsOnWeb(t.slug); return false; }
     useAppsUi.setState({ afterSignIn: t });
     await signIn();
     return false;
@@ -247,6 +252,7 @@ export async function startConnect(t: AppToolkit): Promise<boolean> {
     ? await startCloudConnect(t)
     : await call('apps.connect', { slug: t.slug }, { errorTitle: tr('apps.error.connect', { name: t.name }) });
   setStarting(t.slug, false);
+  if (IS_SELFHOST && res && typeof res === 'object') await openHere(res.redirectUrl);
   if (res) void loadConnections();
   return !!res;
 }
@@ -301,11 +307,14 @@ async function turnOnAppsOnWeb(slug?: string): Promise<void> {
 
 /** Opens the apps sign-in (Composio's) in the browser; `apps.updated` says when it's done. */
 export async function signIn(): Promise<void> {
-  if (import.meta.env.VITE_APPUBOT_WEB === '1') return turnOnAppsOnWeb();
+  if (IS_WEB && !IS_SELFHOST) return turnOnAppsOnWeb();
   // the cloud computer's sign-in comes back to this app's own link (`appubot://apps/signed-in`)
   if (onCloud()) return startCloudSignIn();
   const s = await call('apps.signIn', undefined, { errorTitle: tr('apps.error.signIn') });
-  if (s) setState({ apps: s });
+  if (!s) return;
+  const { url, ...status } = s;
+  setState({ apps: status });
+  if (IS_SELFHOST) await openHere(url);
 }
 
 /** Signs out of Composio on this computer, after a confirm (the connections stay in the account): "Disconnect all apps". */

@@ -5,7 +5,7 @@ import { FileEdit, FileText, FolderOpen } from '../../components/ui/icons';
 import { Icon, Tooltip } from '../../components/ui';
 import { call } from '../../lib/actions';
 import { native } from '../../lib/native';
-import { SHOW_IN_FOLDER } from '../../lib/platform';
+import { IS_SELFHOST, SHOW_IN_FOLDER } from '../../lib/platform';
 import { useRemoteComputer } from '../cloud/remoteFiles';
 import { DisclosureChevron, DisclosureRegion } from './Disclosure';
 import { DiffStat } from './ToolDetails';
@@ -62,7 +62,7 @@ export function ChangesCard({ files, cwd }: { files: FileChange[]; cwd?: string 
           const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
           return (
             <div key={f.path} className="group/file-row flex items-center gap-2 border-t border-border-subtle py-1.5 pe-2 ps-3 text-copy">
-              <button type="button" title={f.path} onClick={() => void call('system.openPath', { path: f.path }, { errorTitle: t('chat.changes.openFailed') })} className="flex min-w-0 flex-1 items-center gap-2 text-start">
+              <button type="button" title={f.path} disabled={IS_SELFHOST} onClick={() => void call('system.openPath', { path: f.path }, { errorTitle: t('chat.changes.openFailed') })} className="flex min-w-0 flex-1 items-center gap-2 text-start">
                 <Icon icon={FileText} size={15} className="text-muted" />
                 <span className="shrink-0 text-fg underline-offset-2 group-hover/file-row:underline">{basename(f.path)}</span>
                 {dir ? <span className="min-w-0 truncate text-muted">{dir}</span> : null}

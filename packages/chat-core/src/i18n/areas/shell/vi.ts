@@ -142,6 +142,7 @@ export default {
   'app.quitHint.hold': 'Giữ {keys} để thoát',
   'app.thisMac': 'Máy Mac này',
   'app.thisPc': 'Máy PC này',
+  'app.thisServer': 'Máy chủ này',
   'app.thisComputer': 'Máy tính này',
   'app.error.noUploads': 'Không thể tải lên ở đây',
   'app.theTerminal': 'Terminal',

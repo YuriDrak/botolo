@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import { useStore } from '../../lib/store';
 import { useRosters } from './rosters';
 import { useServerChecks } from './serverCheck';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { computerList, type ComputerEntry, type ComputerList } from './computers';
 import { useAttention } from './attention';
 
@@ -66,6 +66,6 @@ export function useComputers(): Computers {
   const marks = useStore((s) => s.unread);
   // each server's chats with a reply not seen, from what the sidebar lists of it (rosters.ts) and the window's marks
   const unread = useMemo(() => Object.fromEntries(Object.entries(lists).filter(([k]) => k.startsWith('server:')).map(([k, r]) => [k, unreadChats(r.threads, marks)])), [lists, marks]);
-  const list = computerList({ view, supported, computer, team, macName, macShort, listsMac: !IS_WEB, needs, addRefusedAt, checks, unread });
+  const list = computerList({ view, supported, computer, team, macName, macShort, listsMac: !IS_WEB || IS_SELFHOST, needs, addRefusedAt, checks, unread });
   return { ...list, switching };
 }

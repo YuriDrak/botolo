@@ -6,12 +6,13 @@
  * - the cloud computer, from the desktop app: the browser comes back to `appubot://imessage/signed-in`, main hands it
  *   here (`onImessageSignedIn`) and it goes to the cloud computer with `messengers.finishSignIn`;
  * - the web app: the browser comes back to the web app's page (`/app/imessage/signed-in`), which hands it to this tab
- *   over a BroadcastChannel and closes.
+ *   over a BroadcastChannel and closes;
+ * - a server's own page: it opens the sign-in, which comes back to the server at that page's address.
  */
 import { IMESSAGE_SIGNED_IN_LINK, IMESSAGE_SIGNED_IN_PATH, type Messenger } from '@appubot/protocol';
 import { cloudGateway, errorMessage, rpc } from '../../lib/gateway';
 import { native } from '../../lib/native';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { byId, pushToast, setState, upsertBy } from '../../lib/store';
 import { t as tr } from '../../lib/i18n';
 import { connected, onCloud } from '../apps/cloudApps';
@@ -61,7 +62,7 @@ async function finishOnCloud(back: Back): Promise<void> {
 /** Opens Photon's sign-in for channel `id`; the channel's `messenger.updated` says how it went. */
 export async function startImessageSignIn(id: string): Promise<void> {
   try {
-    if (IS_WEB) {
+    if (IS_WEB && !IS_SELFHOST) {
       listen(finishOnWeb);
       const { url } = await rpc('messengers.signIn', { id, redirectUri: `${location.origin}${(import.meta.env.BASE_URL || '/app/').replace(/\/+$/, '')}${IMESSAGE_SIGNED_IN_PATH}` });
       if (url) await native().openExternal(url);
@@ -73,7 +74,8 @@ export async function startImessageSignIn(id: string): Promise<void> {
       if (url) await native().openExternal(url);
       return;
     }
-    await rpc('messengers.signIn', { id });
+    const { url } = await rpc('messengers.signIn', { id });
+    if (IS_SELFHOST && url) await native().openExternal(url);
   } catch (e) {
     pushToast({ title: tr('prefs.channels.imessage.failed'), body: errorMessage(e), level: 'error' });
   }

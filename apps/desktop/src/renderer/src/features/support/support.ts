@@ -7,6 +7,7 @@
 import type { SupportUser } from '@appubot/protocol';
 import { setState } from '../../lib/store';
 import { native } from '../../lib/native';
+import { IS_SELFHOST } from '../../lib/platform';
 import { useCloud } from '../cloud/cloudAccount';
 import { hasPersonalPlan } from '../cloud/cloudView';
 
@@ -34,7 +35,8 @@ export function supportUser(): { user: SupportUser; plan?: string } {
   } catch { return { user: {} }; }
 }
 
-export function openSupport(): void { setState({ supportOpen: true }); }
+/** (a server's own page has no support chat: an email instead) */
+export function openSupport(): void { if (IS_SELFHOST) emailSupport(); else setState({ supportOpen: true }); }
 export function closeSupport(): void { setState({ supportOpen: false }); }
 
 export function emailSupport(): void {

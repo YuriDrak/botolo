@@ -8,6 +8,7 @@
  */
 import type { CloudAccountView } from '@appubot/protocol';
 import { computerDisplayName, computerSlot } from '@appubot/chat-core';
+import { IS_SELFHOST } from '../../lib/platform';
 import { canWork, cloudPhase, computerAsView, extraComputers, hasComputer, ownComputerName, phaseWords, teamAsView } from '../cloud/cloudView';
 
 export type OnboardingStep = 'welcome' | 'tour' | 'demo' | 'heard' | 'computer' | 'plans' | 'cloud' | 'agents' | 'permissions' | 'pair' | 'follow' | 'done';
@@ -15,7 +16,8 @@ export type OnboardingStep = 'welcome' | 'tour' | 'demo' | 'heard' | 'computer' 
 export type SetupPath = 'cloud' | 'local';
 
 /** what AppuBot does, before anything is asked */
-const INTRO_STEPS: readonly OnboardingStep[] = ['welcome', 'tour', 'demo', 'heard'];
+// (a server's own page sends no analytics, so it doesn't ask where they heard of AppuBot)
+const INTRO_STEPS: readonly OnboardingStep[] = ['welcome', 'tour', 'demo', ...(IS_SELFHOST ? [] : ['heard' as const])];
 const CLOUD_STEPS: readonly OnboardingStep[] = ['plans', 'cloud'];
 
 /** The path a step belongs to (none: the steps before the choice). */
@@ -154,7 +156,7 @@ function brainStage(v: CloudAccountView, now: number, brain: BrainSetup): CloudS
  * not while sign-ups are closed for someone with nothing to open. Offered while the account is still being read.
  */
 export function cloudOffered(supported: boolean | null, v: CloudAccountView | null | undefined): boolean {
-  if (supported === false) return false;
+  if (supported === false || IS_SELFHOST) return false;
   if (!v) return true;
   return cloudStage(v).kind !== 'sold-out';
 }

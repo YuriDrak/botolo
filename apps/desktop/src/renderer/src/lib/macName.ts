@@ -4,12 +4,12 @@
 // from before the ask, or none, leaves "This Mac". Sentences keep "this Mac" (`THIS_MACHINE`).
 import { create } from 'zustand';
 import { macDisplayName } from '@appubot/chat-core';
-import { PLATFORM } from './platform';
+import { IS_SELFHOST, PLATFORM } from './platform';
 import { native } from './native';
 import { t, useLocale } from './i18n';
 
 /** "This Mac", in the interface's language */
-const fallback = (): string => t(PLATFORM === 'darwin' ? 'app.thisMac' : PLATFORM === 'win32' ? 'app.thisPc' : 'app.thisComputer');
+const fallback = (): string => t(IS_SELFHOST ? 'app.thisServer' : PLATFORM === 'darwin' ? 'app.thisMac' : PLATFORM === 'win32' ? 'app.thisPc' : 'app.thisComputer');
 
 /** "This Mac" ("This PC", "This computer"): this computer where its own name has no room (the sidebar's top strip). */
 export function useThisMacLabel(): string {

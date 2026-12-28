@@ -142,6 +142,7 @@ export default {
   'app.quitHint.hold': 'Tahan {keys} untuk keluar',
   'app.thisMac': 'Mac ini',
   'app.thisPc': 'PC ini',
+  'app.thisServer': 'Server ini',
   'app.thisComputer': 'Komputer ini',
   'app.error.noUploads': 'Unggahan tidak tersedia di sini',
   'app.theTerminal': 'terminal',

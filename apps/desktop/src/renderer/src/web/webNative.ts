@@ -132,11 +132,14 @@ function support(version: string, platform: Os): Pick<AppuBotDesktopApi, 'suppor
 
 let mic: 'granted' | 'denied' | 'not-asked' | 'unknown' = 'unknown';
 
-export function createWebNative(version: string): AppuBotDesktopApi {
+/** `ownServer`: the page of the person's own server (selfhostNative.ts), which counts nothing and has no support chat */
+export function createWebNative(version: string, { ownServer = false } = {}): AppuBotDesktopApi {
   const os = browserOs();
-  const analytics = webAnalytics();
+  const analytics = ownServer ? undefined : webAnalytics();
+  // the person's own server answers only who is signed in to it
+  const credentials: RequestCredentials = ownServer ? 'same-origin' : 'omit';
   return {
-    analytics,
+    ...(analytics ? { analytics } : {}),
     getGateway: () => Promise.reject(new Error('No local gateway in a browser')),
     platform: os,
     version,
@@ -148,7 +151,7 @@ export function createWebNative(version: string): AppuBotDesktopApi {
       const [{ pushToast }, { t }] = await Promise.all([import('../lib/store'), import('../lib/i18n')]);
       pushToast({ id: 'web-popup', title: t('web.popupBlocked'), level: 'warning', sticky: true, actions: [{ label: t('ctx.open'), primary: true, onClick: () => { window.open(url, '_blank')?.focus(); } }] });
     },
-    ...support(version, os),
+    ...(ownServer ? { supportPanel: noop, onSupportToggle: off, onSupportUnread: off, onSupportFailed: off } : support(version, os)),
     showInFolder: async () => undefined,
     openNotices: async () => { window.open('https://github.com/sarthakguptadev/AppuBot/blob/main/THIRD_PARTY_NOTICES.md', '_blank', 'noopener'); return true; },
     chatPicture: async (req) => {
@@ -166,7 +169,7 @@ export function createWebNative(version: string): AppuBotDesktopApi {
     directory: (async (req: { kind: 'index' | 'skills' | 'bot' | 'added'; slug?: string }) => {
       const { BOT_SLUG, parseBotFile, parseDirectoryIndex, parseSkillsIndex } = await import('@appubot/protocol');
       const read = async (path: string) => {
-        const res = await fetch(path, { cache: 'no-cache', credentials: 'omit' });
+        const res = await fetch(path, { cache: 'no-cache', credentials });
         if (res.status === 404) throw new NoSuchList('HTTP 404');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<unknown>;
@@ -176,7 +179,7 @@ export function createWebNative(version: string): AppuBotDesktopApi {
       const slug = String(req.slug ?? '');
       if (!BOT_SLUG.test(slug)) throw new Error('not a directory slug');
       if (req.kind === 'bot') return parseBotFile(await read(`/directory/${slug}.appubot`));
-      void fetch(`/app/api/directory/${slug}/add`, { method: 'POST', credentials: 'omit' }).catch(() => undefined);
+      if (!ownServer) void fetch(`/app/api/directory/${slug}/add`, { method: 'POST', credentials: 'omit' }).catch(() => undefined);
       return null;
     }) as AppuBotDesktopApi['directory'],
     pathForFile: () => '',

@@ -142,6 +142,7 @@ export default {
   'app.quitHint.hold': 'กด {keys} ค้างไว้เพื่อออก',
   'app.thisMac': 'Mac เครื่องนี้',
   'app.thisPc': 'PC เครื่องนี้',
+  'app.thisServer': 'เซิร์ฟเวอร์นี้',
   'app.thisComputer': 'คอมพิวเตอร์เครื่องนี้',
   'app.error.noUploads': 'อัปโหลดที่นี่ไม่ได้',
   'app.theTerminal': 'เทอร์มินัล',

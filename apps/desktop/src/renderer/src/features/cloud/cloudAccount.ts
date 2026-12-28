@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import type { CloudAccountView, CloudBackupList, CloudConnection, CloudServerClaim, CloudServerClaimStatus, CloudServerConnection, CloudRepairKind, CloudRepairResponse, CloudDesktopLink, CloudGatewayMethods, SandboxAccountMethods, CloudInterval, CloudPlanChangePreview, CloudPlanChangeResponse, CloudPlanId, CloudTeam, CloudTeamLogins, CloudTeamRole, CloudWorkspace, MethodParams, MethodResult } from '@appubot/protocol';
 import { GatewayError, errorMessage, localGateway, type CallOptions } from '../../lib/gateway';
 import { native } from '../../lib/native';
-import { IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
 import { pushToast, ui } from '../../lib/store';
 import { pushDone } from '../../lib/done';
 import { APP_SPOT, pressedHere, tryingAgain } from '../../lib/said';
@@ -62,6 +62,20 @@ export interface CloudStore {
 
 export const useCloud = create<CloudStore>()(() => ({ view: null, supported: null, loading: false, busy: {} }));
 
+/**
+ * The account as the page of the person's own server uses it: who is signed in, which pairing a phone needs. Its cloud
+ * computers, plans, teams and servers stay out: that page is its own server's alone.
+ */
+export function accountOnly(v: CloudAccountView): CloudAccountView {
+  const a = v.account;
+  return {
+    signedIn: v.signedIn, paired: false,
+    ...(a ? { account: { id: a.id, email: a.email, createdAt: a.createdAt, signupsOpen: a.signupsOpen, ...(a.name ? { name: a.name } : {}), ...(a.photoUrl ? { photoUrl: a.photoUrl } : {}), ...(a.emailVerified !== undefined ? { emailVerified: a.emailVerified } : {}), ...(a.canDelete ? { canDelete: true } : {}) } } : {}),
+    ...(v.error ? { error: v.error } : {}), ...(v.readAt ? { readAt: v.readAt } : {}), ...(v.signingIn ? { signingIn: true } : {}),
+  };
+}
+const shownView = (v: CloudAccountView): CloudAccountView => (IS_SELFHOST ? accountOnly(v) : v);
+
 const setBusy = (k: string, on: boolean): void => useCloud.setState((s) => {
   const busy = { ...s.busy };
   if (on) busy[k] = true; else delete busy[k];
@@ -76,7 +90,7 @@ const setBusy = (k: string, on: boolean): void => useCloud.setState((s) => {
 export async function loadCloud(refresh = false): Promise<CloudAccountView | null> {
   useCloud.setState({ loading: true });
   try {
-    const view = await cloudCall('cloudAccount.status', { refresh }, { timeoutMs: 25_000 });
+    const view = shownView(await cloudCall('cloudAccount.status', { refresh }, { timeoutMs: 25_000 }));
     useCloud.setState({ view, supported: true, loading: false });
     return view;
   } catch (e) {
@@ -94,7 +108,7 @@ export function watchCloud(): () => void {
   const g = localGateway();
   const offEvents = g.onAny((event, payload) => {
     const name = event as string;
-    if (name === 'cloudAccount.updated') useCloud.setState({ view: payload as CloudAccountView, supported: true });
+    if (name === 'cloudAccount.updated') useCloud.setState({ view: shownView(payload as CloudAccountView), supported: true });
     else if (name === 'hello') void loadCloud();
   });
   const onFocus = (): void => { if (useCloud.getState().view?.signedIn) void loadCloud(); };
@@ -119,7 +133,18 @@ async function act<T>(key: string, errorTitle: string, fn: () => Promise<T>): Pr
 
 /** The browser sign-in (PKCE), on its Create account side with `signup`: the Mac opens the page; main finishes it when the browser comes back (`appubot://cloud/signed-in`, electron/cloudLinks.ts). */
 export function signInToCloud(opts: { signup?: boolean } = {}): Promise<unknown> {
-  return act('signIn', t('cloud.account.err.signIn'), () => cloudCall('cloudAccount.signIn', opts.signup ? { signup: true } : {}));
+  return act('signIn', t('cloud.account.err.signIn'), async () => {
+    const r = await cloudCall('cloudAccount.signIn', opts.signup ? { signup: true } : {});
+    // a server has no browser: the page opens it, and what it comes back with is pasted (PasteSignIn.tsx)
+    if (IS_SELFHOST) await native().openExternal(r.url);
+    return r;
+  });
+}
+
+/** The sign-in page's answer, pasted into a server's own page: the server finishes the sign-in with it. */
+export async function finishCloudSignIn(back: { code: string; state: string }): Promise<void> {
+  const view = await cloudCall('cloudAccount.finishSignIn', back, { timeoutMs: 60_000 });
+  useCloud.setState({ view: shownView(view), supported: true });
 }
 
 /** Signs out; true once the Mac has. The caller drops the cloud computers only then, so a failed sign-out changes nothing. */

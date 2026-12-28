@@ -144,6 +144,7 @@ export default {
   'app.quitHint.hold': 'বন্ধ করতে {keys} চেপে ধরে রাখুন',
   'app.thisMac': 'এই Mac',
   'app.thisPc': 'এই PC',
+  'app.thisServer': 'এই সার্ভার',
   'app.thisComputer': 'এই কম্পিউটার',
   'app.error.noUploads': 'এখানে আপলোড করা যায় না',
   'app.theTerminal': 'টার্মিনাল',

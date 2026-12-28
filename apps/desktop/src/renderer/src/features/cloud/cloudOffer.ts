@@ -1,4 +1,5 @@
 import { useCloud } from './cloudAccount';
+import { IS_SELFHOST } from '../../lib/platform';
 import { useCloudLink } from './cloudClient';
 import { cloudPhase, hasPersonalPlan } from './cloudView';
 
@@ -10,5 +11,6 @@ export function useCloudOfferEligible(): boolean {
   const view = useCloud((s) => s.view);
   const supported = useCloud((s) => s.supported);
   const onCloud = useCloudLink((s) => s.computer === 'cloud');
-  return supported !== false && !onCloud && !!view && !hasPersonalPlan(view) && !(view.teams?.length) && !(view.account?.teams?.length) && cloudPhase(view) !== 'sold-out';
+  // a server's own page offers no other computer
+  return !IS_SELFHOST && supported !== false && !onCloud && !!view && !hasPersonalPlan(view) && !(view.teams?.length) && !(view.account?.teams?.length) && cloudPhase(view) !== 'sold-out';
 }

@@ -31,7 +31,7 @@ export default defineConfig({
     emptyOutDir: true,
     minify: false,
     rollupOptions: {
-      input: { index: resolve('src/server/index.ts'), memoryWorker: resolve('src/main/memoryWorker.ts') },
+      input: { index: resolve('src/server/index.ts'), admin: resolve('src/server/admin.ts'), memoryWorker: resolve('src/main/memoryWorker.ts') },
       output: { format: 'cjs', entryFileNames: '[name].js', chunkFileNames: 'chunks/[name]-[hash].js' },
     },
   },

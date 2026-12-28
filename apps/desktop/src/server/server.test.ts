@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { browserCandidates } from '../main/core/services/browser/chromium';
-import { serverConfig } from './paths';
+import { publicOrigin, serverConfig } from './paths';
 import { createRenderer } from './render';
 import { createSecretBox, loadKey } from './secretBox';
 
@@ -43,6 +43,12 @@ describe('the server\'s folders', () => {
     expect(c.configDir).toBe('/home/ada/.config/appubot-server');
     expect(c.paths.bridgePath).toBe('/opt/x/packages/mcp-bridge/dist/bridge.mjs');
     expect(serverConfig({ APPUBOT_DATA_DIR: '/var/lib/a', APPUBOT_PORT: '8001' }, '/o', '/h')).toMatchObject({ gatewayPort: 8001, paths: { dataDir: '/var/lib/a', filesDir: '/var/lib/a/files' } });
+  });
+
+  it('takes the web page\'s address over https, or on this computer alone', () => {
+    expect(publicOrigin('https://bots.example.com/')).toBe('https://bots.example.com');
+    expect(serverConfig({ APPUBOT_DOOR_PORT: '9000' }, '/o', '/h').publicUrl).toBe('http://localhost:9000');
+    for (const u of ['http://bots.example.com', 'https://bots.example.com/app', 'https://a:b@bots.example.com', 'bots.example.com', 'http://localhost.evil.com']) expect(() => publicOrigin(u), u).toThrow(/APPUBOT_PUBLIC_URL/);
   });
 
   it('refuses a port that is none', () => {

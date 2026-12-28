@@ -12,6 +12,12 @@ export interface ServerConfig {
   configDir: string;
   /** the gateway's port on loopback; absent: the one in Settings */
   gatewayPort?: number;
+  /** the web door's port on loopback, which the reverse proxy forwards to */
+  doorPort: number;
+  /** the web page's address as the person opens it (an origin: no path) */
+  publicUrl: string;
+  /** the built web page (`apps/desktop/out/selfhost`) */
+  webDir: string;
 }
 
 function port(name: string, raw: string | undefined): number | undefined {
@@ -21,13 +27,27 @@ function port(name: string, raw: string | undefined): number | undefined {
   return n;
 }
 
+/** The web page's address: https, or http on this computer alone (an SSH tunnel). A password never crosses a network in the clear. */
+export function publicOrigin(raw: string): string {
+  let u: URL;
+  try { u = new URL(raw); } catch { throw new Error(`APPUBOT_PUBLIC_URL is not an address: "${raw}"`); }
+  const local = u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname);
+  if (u.protocol !== 'https:' && !local) throw new Error('APPUBOT_PUBLIC_URL must start with https:// (http:// works for localhost only)');
+  if (u.pathname !== '/' || u.search || u.hash || u.username || u.password) throw new Error('APPUBOT_PUBLIC_URL must be an address alone, like https://bots.example.com');
+  return u.origin;
+}
+
 /** `outDir`: the folder of the built server (`apps/desktop/out/server`), which its workers and the bots' bridge are found from. */
 export function serverConfig(env: NodeJS.ProcessEnv, outDir: string, home = homedir()): ServerConfig {
   const dataDir = resolve(env.APPUBOT_DATA_DIR || join(home, '.local', 'share', 'appubot-server'));
   const configDir = resolve(env.APPUBOT_CONFIG_DIR || join(home, '.config', 'appubot-server'));
   const gatewayPort = port('APPUBOT_PORT', env.APPUBOT_PORT);
+  const doorPort = port('APPUBOT_DOOR_PORT', env.APPUBOT_DOOR_PORT) ?? 7891;
   return {
     configDir,
+    doorPort,
+    publicUrl: publicOrigin(env.APPUBOT_PUBLIC_URL?.trim() || `http://localhost:${doorPort}`),
+    webDir: resolve(env.APPUBOT_WEB_DIR || join(outDir, '..', 'selfhost')),
     ...(gatewayPort ? { gatewayPort } : {}),
     paths: {
       dataDir,

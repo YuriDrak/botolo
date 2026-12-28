@@ -23,7 +23,7 @@ Download `botolo-server-…-linux-amd64.tar.gz` and its `.sha256` from the [rele
 sha256sum -c botolo-server-*.tar.gz.sha256
 sudo mkdir -p /usr/local/src
 sudo tar -xzf botolo-server-*.tar.gz -C /usr/local/src
-cd /usr/local/src/botolo-server-*/
+cd /usr/local/src/botolo-server-2026.12.29-linux-amd64/
 ./deploy/selfhost/install.sh --dry-run --domain bot.your-domain.com   # only shows what it would do
 ./deploy/selfhost/install.sh --domain bot.your-domain.com
 ```
@@ -67,6 +67,41 @@ server {
     }
 }
 ```
+
+#### Nginx Proxy Manager, or another proxy in Docker
+
+Botolo answers on `127.0.0.1` only, and inside a container that is the container itself. So tell Botolo two things: an address the container can reach, and who may connect there. Everyone else is cut off.
+
+Find both, with your container's name:
+
+```bash
+sudo docker inspect YOUR-NPM-CONTAINER -f '{{range $n, $v := .NetworkSettings.Networks}}{{$n}}: listen {{$v.Gateway}}, trust {{$v.IPAddress}}/{{$v.IPPrefixLen}}{{println}}{{end}}'
+```
+
+It prints something like `npm_default: listen 172.18.0.1, trust 172.18.0.3/16`. Install with those (or run the installer again, if Botolo is there already):
+
+```bash
+/usr/local/src/botolo-server-2026.12.29-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com --no-caddy --listen 172.18.0.1 --trust-proxy 172.18.0.3/16
+```
+
+The range covers that whole Docker network, because a container's address can change when it starts again. In Nginx Proxy Manager, add a proxy host:
+
+- **Domain:** the one you gave the installer. **Forward to:** `http`, `172.18.0.1`, port `7891`.
+- **Websockets Support** on; **Cache Assets** and **Block Common Exploits** off.
+- **SSL:** request a certificate, and turn on **Force SSL**.
+- **Advanced:** `client_max_body_size 520m; proxy_request_buffering off; proxy_read_timeout 1h;`
+
+A firewall on this machine can block containers too. With `ufw`:
+
+```bash
+sudo ufw allow from 172.18.0.0/16 to 172.18.0.1 port 7891 proto tcp
+```
+
+If it still gives a 502, `sudo botolo logs` names any address that was cut off.
+
+**A proxy on another machine** works the same way: `--listen` takes this machine's address on your network, `--trust-proxy` the proxy's. The connection between the two is plain HTTP, so your password crosses that network unencrypted. Use Tailscale or WireGuard addresses for it.
+
+To go back: `--listen 127.0.0.1`. The settings are `APPUBOT_DOOR_HOST` and `APPUBOT_DOOR_PROXIES` in `/etc/botolo/botolo.env`. The public address must be on the normal HTTPS port, 443.
 
 Never forward to port 7890. That is Botolo's inner server, which trusts everything on this machine.
 
@@ -120,7 +155,7 @@ sudo botolo shell               a shell as the service's user
 sudo botolo update
 ```
 
-Installed from a release's package: download the newer one, unpack it beside the old one and run its `install.sh`. The steps below are the same.
+Installed from a release's package: download the newer one, unpack it in `/usr/local/src` beside the old one, and run the `install.sh` in the new folder. It keeps your earlier answers, and the steps below are the same.
 
 Installed from source, this gets the newest with `git pull`, builds it next to the version in use, stops Botolo, makes a backup and switches over. If the new version doesn't answer within 90 seconds, the old one comes back. There are no automatic updates. Debian's own updates keep Chromium current, so install those too.
 
@@ -170,7 +205,7 @@ sudo botolo uninstall --delete-data    # deletes data and settings too; it asks 
 - **Use a machine or virtual machine with nothing else important on it.** Bots can reach whatever its network can reach, such as your router or a NAS.
 - **Bots run as the same user as Botolo**, so a bot could read Botolo's files, the key included. Sealing the secrets protects a copied data backup; it doesn't protect against a bot.
 - Bots can't become root: `sudo` doesn't work inside the service, and the program and system folders are read-only to it. A flaw in Linux itself could still break that.
-- Only ports 80 and 443 should be open to the internet (and SSH, if you need it). Never open 7890 or 7891.
+- Only ports 80 and 443 should be open to the internet (and SSH, if you need it). Never open 7890 or 7891 to it.
 - Keep Debian up to date, and use SSH keys instead of passwords.
 
 ## Not supported
@@ -183,7 +218,7 @@ sudo botolo uninstall --delete-data    # deletes data and settings too; it asks 
 
 ## Sharing your build
 
-The code is under the Apache License 2.0, but the Botolo name, logo and robot face are not. Running it for yourself is what this guide is for. To give a build to others or offer it as a service, use your own name, icon and app ID: see [TRADEMARKS.md](../TRADEMARKS.md).
+The code is under the Apache License 2.0, but the AppuBot name, logo and robot face are not. Running it for yourself is what this guide is for. To give a build to others or offer it as a service, use your own name, icon and app ID: see [TRADEMARKS.md](../TRADEMARKS.md).
 
 ## When something is wrong
 
@@ -194,4 +229,5 @@ The code is under the Apache License 2.0, but the Botolo name, logo and robot fa
 | "Unknown host" | You opened another address than the one you installed with. Run the installer again with the right `--domain` |
 | The build stops with "heap out of memory" or "Killed" | Not enough memory. Add swap, then run the installer again |
 | "port 7890 is in use" | Put `APPUBOT_PORT=` and `APPUBOT_DOOR_PORT=` with free ports in `/etc/botolo/botolo.env`, then run the installer again |
+| 502 from your own proxy | It can't reach Botolo: see [Nginx Proxy Manager](#nginx-proxy-manager-or-another-proxy-in-docker) |
 | The setup link doesn't work | It lasts 30 minutes and works once: `sudo botolo setup` |

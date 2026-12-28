@@ -54,6 +54,23 @@ describe('the server\'s folders', () => {
   it('refuses a port that is none', () => {
     for (const p of ['abc', '0', '70000', '1.5']) expect(() => serverConfig({ APPUBOT_PORT: p }, '/o', '/h')).toThrow(/APPUBOT_PORT/);
   });
+
+  it('listens on this computer alone unless told of a proxy, and then believes that one only', () => {
+    const peers = (host?: string, proxies?: string) => serverConfig({ APPUBOT_DOOR_HOST: host, APPUBOT_DOOR_PROXIES: proxies }, '/o', '/h').doorPeers;
+    expect(peers().host).toBeUndefined();
+    expect(peers('127.0.0.1').host).toBeUndefined();
+    expect([peers().known('127.0.0.1'), peers().known('::ffff:127.0.0.1'), peers().known('172.18.0.3'), peers().known('')]).toEqual([true, true, false, false]);
+    const p = peers('172.18.0.1', '172.18.0.0/16, 192.168.1.5 fd00:1::/64');
+    expect(p.host).toBe('172.18.0.1');
+    expect(['172.18.9.9', '::ffff:172.18.0.3', '192.168.1.5', 'fd00:1::7', '127.0.0.1'].map((ip) => p.known(ip))).toEqual([true, true, true, true, true]);
+    expect(['172.19.0.1', '192.168.1.6', 'fd00:2::7', '8.8.8.8', 'nonsense'].map((ip) => p.known(ip))).toEqual([false, false, false, false, false]);
+    // as the guide's command prints it: a container's address with its network's width
+    expect(peers('172.18.0.1', '172.18.0.3/16').known('172.18.200.1')).toBe(true);
+    expect(() => peers('172.18.0.1')).toThrow(/APPUBOT_DOOR_PROXIES/);
+    expect(() => peers('0.0.0.0', ' ')).toThrow(/APPUBOT_DOOR_PROXIES/);
+    expect(() => peers('my-server', '10.0.0.1')).toThrow(/APPUBOT_DOOR_HOST/);
+    for (const bad of ['0.0.0.0/0', '::/0', '10.0.0.0/33', '10.0.0.0/', 'npm', '10.0.0.1/x', '10.0.0']) expect(() => peers('10.0.0.2', bad), bad).toThrow(/APPUBOT_DOOR_PROXIES/);
+  });
 });
 
 // needs a Chromium on this computer (the server downloads one where there is none)

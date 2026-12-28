@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   // everything this server writes is its user's alone
   process.umask(0o077);
   process.env.APPUBOT_VERSION = __APPUBOT_VERSION__;
-  const { paths, configDir, gatewayPort, doorPort, publicUrl, webDir } = serverConfig(process.env, __dirname);
+  const { paths, configDir, gatewayPort, doorPort, doorPeers, publicUrl, webDir } = serverConfig(process.env, __dirname);
   mkdirSync(paths.logsDir, { recursive: true });
   const log = fileLogger(paths.logsDir, !!process.env.APPUBOT_DEBUG);
   await lockDataDir(paths.dataDir);
@@ -88,7 +88,7 @@ async function main(): Promise<void> {
 
   try {
     await core.start();
-    door = await startDoor({ port: doorPort, publicUrl, webDir, configDir, gateway: { port: () => core.gateway.port, ownerToken: core.ownerToken }, log, ...(process.env.APPUBOT_NAME ? { name: process.env.APPUBOT_NAME } : {}) });
+    door = await startDoor({ port: doorPort, peers: doorPeers, publicUrl, webDir, configDir, gateway: { port: () => core.gateway.port, ownerToken: core.ownerToken }, log, ...(process.env.APPUBOT_NAME ? { name: process.env.APPUBOT_NAME } : {}) });
   } catch (e) {
     log.error('server: could not start', errMsg(e));
     stop('failed to start', 1);

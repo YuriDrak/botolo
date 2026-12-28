@@ -22,10 +22,12 @@ Install the server:
 ```bash
 sudo mkdir -p /usr/local/src
 sudo tar -xzf botolo-server-*.tar.gz -C /usr/local/src
-/usr/local/src/botolo-server-*/deploy/selfhost/install.sh --domain bot.your-domain.com
+/usr/local/src/botolo-server-2026.12.29-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com
 ```
 
-It shows what it will do and asks first. It ends with a one-time link where you choose the password. Then open the app on your phone and type the same address.
+Already running Nginx Proxy Manager or another web server? See [the guide](docs/self-hosting.md#your-own-web-server-instead-of-caddy) first.
+
+The installer shows what it will do and asks first. It ends with a one-time link where you choose the password. Then open the app on your phone and type the same address.
 
 [The guide](docs/self-hosting.md) has what you need, use without a domain, backups, updates and the risks.
 

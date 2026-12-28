@@ -46,6 +46,9 @@ cmd_status() {
   if door_ok; then say 'Web page  answers on this machine'; else say 'Web page  does not answer on this machine'; fi
   url=$(conf_get "$ENV_FILE" APPUBOT_PUBLIC_URL)
   say "Address   ${url:-none set}"
+  if [[ -n $(conf_get "$ENV_FILE" APPUBOT_DOOR_HOST) ]]; then
+    say "Proxy     $(conf_get "$ENV_FILE" APPUBOT_DOOR_PROXIES) may connect to $(conf_get "$ENV_FILE" APPUBOT_DOOR_HOST), port $(door_port)"
+  fi
   say "User      $(service_user)"
   say "Since     $(systemctl show -p ActiveEnterTimestamp --value "$SERVICE"), restarts: $(systemctl show -p NRestarts --value "$SERVICE")"
   if [[ $(conf_get "$INSTALL_CONF" USE_CADDY) == yes && -n $(conf_get "$INSTALL_CONF" DOMAIN) ]]; then

@@ -29,6 +29,9 @@ Usage: ./deploy/selfhost/install.sh [options]
   --no-domain          no public address: reach it through an SSH tunnel
   --user NAME          run as this existing user instead of a new one named "botolo"
   --no-caddy           don't install or touch Caddy: you run your own web server
+  --listen ADDRESS     for a proxy in Docker or on another machine: also listen on this address of this machine
+                       (127.0.0.1: only here again)
+  --trust-proxy LIST   who may connect there: the proxy's address or range, such as 172.18.0.0/16 (commas between)
   --no-node-download   stop if the system has no Node 22.12 or later, instead of getting one from nodejs.org
   --yes                don't ask before starting
   --dry-run            only show what would happen; changes nothing and needs no root
@@ -38,7 +41,7 @@ Run again, it keeps the earlier answers and installs the version in this folder.
 EOF
 }
 
-DOMAIN=''; DOMAIN_SET=no; RUN_USER=''; USE_CADDY=''; NODE_DOWNLOAD=yes; ASSUME_YES=no; PLAN_ACCEPTED=no
+DOMAIN=''; DOMAIN_SET=no; RUN_USER=''; USE_CADDY=''; NODE_DOWNLOAD=yes; LISTEN=''; PROXIES=''; ASSUME_YES=no; PLAN_ACCEPTED=no
 
 value_of() { [[ $# -ge 2 && -n $2 && $2 != --* ]] || die "$1 needs a value."; printf '%s' "$2"; }
 
@@ -51,6 +54,10 @@ parse_args() {
       --user) RUN_USER=$(value_of "$@"); shift ;;
       --user=*) RUN_USER=${1#*=}; [[ -n $RUN_USER ]] || die '--user needs a value.' ;;
       --no-caddy) USE_CADDY=no ;;
+      --listen) LISTEN=$(value_of "$@"); shift ;;
+      --listen=*) LISTEN=${1#*=}; [[ -n $LISTEN ]] || die '--listen needs a value.' ;;
+      --trust-proxy) PROXIES=$(value_of "$@"); shift ;;
+      --trust-proxy=*) PROXIES=${1#*=}; [[ -n $PROXIES ]] || die '--trust-proxy needs a value.' ;;
       --no-node-download) NODE_DOWNLOAD=no ;;
       --yes|-y) ASSUME_YES=yes ;;
       --dry-run) DRY_RUN=yes ;;
@@ -78,6 +85,40 @@ check_domain() {
   case $d in
     example.com|*.example.com|*.localhost|*.local|*.internal|*.test|*.example|*.invalid) die "\"$d\" can't get a public certificate. Use a domain you own, or --no-domain." ;;
   esac
+}
+
+# Where a proxy outside this machine's loopback connects. The server checks these again, and doesn't start on a wrong one.
+check_listen() {
+  local part
+  if [[ -z $LISTEN ]]; then LISTEN=$(conf_get "$ENV_FILE" APPUBOT_DOOR_HOST); fi
+  if [[ -z $PROXIES ]]; then PROXIES=$(conf_get "$ENV_FILE" APPUBOT_DOOR_PROXIES); fi
+  PROXIES=$(tr -s '[:space:],' ',' <<< "$PROXIES"); PROXIES=${PROXIES#,}; PROXIES=${PROXIES%,}
+  case $LISTEN in ''|127.*|::1|localhost) LISTEN=''; PROXIES=''; return ;; esac
+  is_ip "$LISTEN" || die "--listen takes an IP address of this machine, not \"$LISTEN\"."
+  [[ -n $DOMAIN ]] || die '--listen is for a proxy with a domain and HTTPS: give --domain too.'
+  [[ -n $PROXIES ]] || die '--listen needs --trust-proxy: the address or range your proxy connects from.'
+  local -a parts
+  IFS=, read -r -a parts <<< "$PROXIES"
+  for part in "${parts[@]}"; do
+    [[ -z $part ]] && continue
+    is_ip "${part%/*}" && [[ $part != */* || ${part##*/} =~ ^[0-9]{1,3}$ ]] || die "--trust-proxy takes addresses or ranges like 172.18.0.0/16, not \"$part\"."
+    if [[ $part == */* ]]; then
+      if [[ $part == *:* ]]; then ((10#${part##*/} >= 16 && 10#${part##*/} <= 128)) || die "the range \"$part\" is not valid or too wide: name your proxy's."
+      else ((10#${part##*/} >= 8 && 10#${part##*/} <= 32)) || die "the range \"$part\" is not valid or too wide: name your proxy's."; fi
+    fi
+  done
+  if [[ $LISTEN != 0.0.0.0 && $LISTEN != :: ]] && ! ip -o addr show 2>/dev/null | awk '{sub("/.*", "", $4); print $4}' | grep -qxF "$LISTEN"; then
+    warn "this machine doesn't have the address $LISTEN now. Botolo will start listening there when it appears."
+  fi
+}
+
+is_ip() {
+  local n
+  if [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+    for n in "${BASH_REMATCH[@]:1}"; do ((10#$n <= 255)) || return 1; done
+  else
+    [[ $1 == *:* && $1 =~ ^[0-9A-Fa-f:.]{2,45}$ ]]
+  fi
 }
 
 # a release's package, built already: it is copied as it is
@@ -169,6 +210,7 @@ look_around() {
   fi
   DOMAIN=${DOMAIN,,}
   if [[ -n $DOMAIN ]]; then check_domain "$DOMAIN"; fi
+  check_listen
   USE_CADDY=${USE_CADDY:-$(conf_get "$INSTALL_CONF" USE_CADDY)}
   USE_CADDY=${USE_CADDY:-yes}
 
@@ -230,7 +272,8 @@ show_plan() {
   if [[ -n $DOMAIN ]]; then
     say "  Address    https://$DOMAIN"
     if [[ $USE_CADDY == yes ]]; then say "  Caddy      adds $CADDY_SITE, and one import line to $CADDY_FILE if it has none (the old file is kept)"
-    else say "  Caddy      not touched: your own web server must send https://$DOMAIN to 127.0.0.1:$(door_port)"; fi
+    else say "  Caddy      not touched: your own web server must send https://$DOMAIN to ${LISTEN:-127.0.0.1}, port $(door_port)"; fi
+    if [[ -n $LISTEN ]]; then say "  Proxy      also listens on $LISTEN, and answers only $PROXIES there"; fi
   else
     say "  Address    http://localhost:$(door_port), through an SSH tunnel; nothing is public"
   fi
@@ -256,6 +299,8 @@ become_root() {
   local -a args=(--plan-accepted --yes --user "$RUN_USER")
   if [[ -n $DOMAIN ]]; then args+=(--domain "$DOMAIN"); else args+=(--no-domain); fi
   if [[ $USE_CADDY == no ]]; then args+=(--no-caddy); fi
+  args+=(--listen "${LISTEN:-127.0.0.1}")
+  if [[ -n $PROXIES ]]; then args+=(--trust-proxy "$PROXIES"); fi
   if [[ $NODE_DOWNLOAD == no ]]; then args+=(--no-node-download); fi
   command -v sudo >/dev/null || die "this needs root and there is no sudo here. Run \"su -\", then: bash $(printf '%q ' "$HERE/install.sh" "${args[@]:1}")"
   exec sudo -- bash "$HERE/install.sh" "${args[@]}"
@@ -314,7 +359,7 @@ remove_build_dir() { if [[ $BUILD_DIR == "$APP_ROOT"/.build-* ]]; then rm -rf --
 copy_release() {
   step 'Copying the program'
   local version
-  version=$(sed -nE '/^ *"version": *"([0-9A-Za-z.-]+)".*/{s//\1/p;q}' "$SOURCE/apps/desktop/package.json")
+  version=$(head -n 1 "$SOURCE/deploy/selfhost/VERSION")
   RELEASE="$RELEASES/$(date +%Y%m%d-%H%M%S)-${version:-unknown}"
   if [[ $DRY_RUN == yes ]]; then say "would copy $SOURCE to $RELEASE, owned by root"; return; fi
   BUILD_DIR=$(mktemp -d "$APP_ROOT/.build-XXXXXX")
@@ -336,7 +381,7 @@ build_release() {
   local pnpm version commands need
   pnpm=$(sed -nE 's/^ *"packageManager": *"(pnpm@[0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$SOURCE/package.json")
   [[ -n $pnpm ]] || die 'package.json names no pnpm version.'
-  version=$(sed -nE '/^ *"version": *"([0-9A-Za-z.-]+)".*/{s//\1/p;q}' "$SOURCE/apps/desktop/package.json")
+  version=$(head -n 1 "$SOURCE/deploy/selfhost/VERSION")
   RELEASE="$RELEASES/$(date +%Y%m%d-%H%M%S)-${version:-unknown}"
   commands="npx --yes $pnpm install --frozen-lockfile
 cd apps/desktop
@@ -388,7 +433,7 @@ env_lines() {
   local url lang old
   if [[ -n $DOMAIN ]]; then url="https://$DOMAIN"; else url="http://localhost:$(door_port)"; fi
   if [[ -r $ENV_FILE ]]; then
-    old=$(grep -vE '^APPUBOT_(DATA_DIR|CONFIG_DIR|BOTS_ROOT|PORT|DOOR_PORT|PUBLIC_URL)=' "$ENV_FILE" || true)
+    old=$(grep -vE '^APPUBOT_(DATA_DIR|CONFIG_DIR|BOTS_ROOT|PORT|DOOR_PORT|DOOR_HOST|DOOR_PROXIES|PUBLIC_URL)=' "$ENV_FILE" || true)
   else
     lang=$(conf_get /etc/default/locale LANG)
     [[ ${lang,,} == *utf*8* ]] || lang=C.UTF-8
@@ -399,6 +444,7 @@ LANG=$lang"
   printf '%s\n' "$old" \
     "APPUBOT_DATA_DIR=$DATA_DIR" "APPUBOT_CONFIG_DIR=$PRIVATE_DIR" "APPUBOT_BOTS_ROOT=$BOTS_DIR" \
     "APPUBOT_PORT=$(gateway_port)" "APPUBOT_DOOR_PORT=$(door_port)" "APPUBOT_PUBLIC_URL=$url"
+  if [[ -n $LISTEN ]]; then printf '%s\n' "APPUBOT_DOOR_HOST=$LISTEN" "APPUBOT_DOOR_PROXIES=$PROXIES"; fi
 }
 
 # The commit the source is at, asked as the folder's owner: git refuses another user's folder, and root needn't trust its settings.
@@ -552,7 +598,8 @@ finish() {
     say "What https://$DOMAIN needs:"
     say "  - DNS: an A record for $DOMAIN with this machine's public IPv4 address (AAAA only if IPv6 really works here)."
     say "  - Ports 80 and 443 (TCP) open from the internet to this machine: firewall, router, or your provider's panel."
-    say "  - Never open $(gateway_port) or $(door_port): they are for this machine alone."
+    say "  - Never open $(gateway_port) or $(door_port): they are for this machine${LISTEN:+ and your proxy} alone."
+    if [[ -n $LISTEN ]]; then say "  - Your proxy: send it to http://$LISTEN, port $(door_port), with WebSockets on. A firewall here must let $PROXIES in."; fi
   else
     say 'Botolo is reachable from this machine alone. On your own computer, open a tunnel and leave it running:'
     say "  ssh -N -L $(door_port):127.0.0.1:$(door_port) YOU@THIS-MACHINE"
@@ -567,6 +614,15 @@ finish() {
 main() {
   parse_args "$@"
   if [[ $DRY_RUN == yes ]]; then DRY_DIR=$(mktemp -d); fi
+  # the earlier answers are for root to read: without them an update would forget the domain and the proxy
+  if ! is_root && [[ -d $CONF_ROOT && ! -r $INSTALL_CONF ]]; then
+    if [[ $DRY_RUN == yes ]]; then warn 'Botolo is installed here, and its settings need root: run this with sudo to see the real plan.'
+    else
+      command -v sudo >/dev/null || die 'Botolo is installed here, and its settings need root: run this as root.'
+      say 'Botolo is installed here already. Its settings need root.'
+      exec sudo -- bash "$HERE/install.sh" "$@"
+    fi
+  fi
   look_around
   if [[ $PLAN_ACCEPTED == no ]]; then
     show_plan

@@ -6,6 +6,7 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { CorePaths } from '../main/core/context';
+import { doorPeers, type Peers } from './door/peers';
 
 export interface ServerConfig {
   paths: CorePaths;
@@ -14,6 +15,8 @@ export interface ServerConfig {
   gatewayPort?: number;
   /** the web door's port on loopback, which the reverse proxy forwards to */
   doorPort: number;
+  /** the second address the door listens on, and the proxies it answers there */
+  doorPeers: Peers;
   /** the web page's address as the person opens it (an origin: no path) */
   publicUrl: string;
   /** the built web page (`apps/desktop/out/selfhost`) */
@@ -46,6 +49,7 @@ export function serverConfig(env: NodeJS.ProcessEnv, outDir: string, home = home
   return {
     configDir,
     doorPort,
+    doorPeers: doorPeers(env.APPUBOT_DOOR_HOST?.trim(), env.APPUBOT_DOOR_PROXIES),
     publicUrl: publicOrigin(env.APPUBOT_PUBLIC_URL?.trim() || `http://localhost:${doorPort}`),
     webDir: resolve(env.APPUBOT_WEB_DIR || join(outDir, '..', 'selfhost')),
     ...(gatewayPort ? { gatewayPort } : {}),

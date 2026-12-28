@@ -10,7 +10,8 @@ import { isBuiltin } from 'node:module';
 const root = resolve(import.meta.dirname, '..');
 const app = join(root, 'apps/desktop');
 const out = resolve(process.argv[2] ?? 'release');
-const { version } = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
+// Botolo's own; the app's package.json keeps the version of AppuBot it is built from
+const version = readFileSync(join(app, '../../deploy/selfhost/VERSION'), 'utf8').trim();
 const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch];
 if (process.platform !== 'linux' || !arch) throw new Error('A server package is made on Linux, amd64 or arm64.');
 const name = `botolo-server-${version}-linux-${arch}`;

@@ -4,13 +4,14 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, request, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket, { WebSocketServer } from 'ws';
 import { CONNECT_PEER_HEADER, SECURE_PEER_HEADER } from '@appubot/protocol';
 import { STREAM_TAG_HEADER } from '../../main/core/services/connectPhone';
 import type { Logger } from '../../main/core/util';
 import { createSetupToken, isSetUp, publicOrigin, resetLogin, startDoor } from './index';
+import { doorPeers } from './peers';
 import { totpCode, TOTP_STEP_MS } from './totp';
 
 const HOST = 'bot.example.com';
@@ -570,4 +571,49 @@ it('a login file that can’t be read lets nobody in', async () => {
   expect((await post('/door/setup/begin', { token: '' })).status).toBe(403);
   const { token } = resetLogin(configDir, now);
   expect((await post('/door/setup/begin', { token })).status).toBe(200);
+});
+
+// needs an address of this computer that isn't loopback, as a proxy in a container would come from
+const lan = Object.values(networkInterfaces()).flat().find((a) => a && !a.internal && a.family === 'IPv4')?.address;
+describe.skipIf(!lan)('a proxy that is not on loopback', () => {
+  const start = async (host: string, proxies: string): Promise<void> => {
+    await door.close();
+    door = await startDoor({ port: 0, peers: doorPeers(host, proxies), publicUrl: ORIGIN, webDir: join(root, 'web'), configDir, gateway: { port: () => gatewayPort, ownerToken: OWNER }, log }, () => now);
+  };
+  const knock = (host: string, path = '/setup', headers: Record<string, string> = {}, body?: string): Promise<number | string> => new Promise((resolve) => {
+    const q = request({ host, port: door.port, path, method: body ? 'POST' : 'GET', agent: false, headers: { host: HOST, ...headers } }, (r) => { r.resume(); resolve(r.statusCode!); });
+    q.on('error', (e: NodeJS.ErrnoException) => resolve(e.code ?? 'error'));
+    q.end(body);
+  });
+
+  it('gets an answer when it is named, and loopback still does', async () => {
+    await start(lan!, `${lan}/32`);
+    expect([await knock(lan!), await knock('127.0.0.1')]).toEqual([200, 200]);
+    // the host is still checked
+    expect(await knock(lan!, '/setup', { host: 'evil.example' })).toBe(421);
+  });
+
+  it('is cut off when it is not named, on one address or on all, sockets too', async () => {
+    for (const host of [lan!, '0.0.0.0']) {
+      await start(host, '203.0.113.7');
+      expect(await knock(lan!)).toBe('ECONNRESET');
+      expect(await knock(lan!, '/ws', { origin: ORIGIN, connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'AAAAAAAAAAAAAAAAAAAAAA==' })).toBe('ECONNRESET');
+      expect(await knock('127.0.0.1')).toBe(200);
+    }
+    expect(logged).toContain(`cut off ${lan}`);
+  });
+
+  it('is believed about its visitors: guesses count for them, not for the proxy', async () => {
+    await start(lan!, lan!);
+    const guess = (ip: string) => knock(lan!, '/door/login', { origin: ORIGIN, 'content-type': 'application/json', 'x-forwarded-for': `1.1.1.1, ${ip}` }, JSON.stringify({ password: 'x', code: 'x' }));
+    const first = []; for (let i = 0; i < 6; i++) first.push(await guess('9.9.9.1'));
+    expect(first.at(-1)).toBe(429);
+    expect(await guess('9.9.9.2')).not.toBe(429);
+  });
+
+  it('starts on loopback while the other address is not there yet', async () => {
+    await start('203.0.113.9', '203.0.113.7');
+    expect(await knock('127.0.0.1')).toBe(200);
+    expect(logged).toContain("can't listen on 203.0.113.9");
+  });
 });

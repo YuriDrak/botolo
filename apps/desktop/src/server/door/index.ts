@@ -15,7 +15,7 @@
  * and all, and only then does anything reach the gateway, which ties it to the sign-in it began by its `state` (PKCE).
  */
 import { createReadStream } from 'node:fs';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { isIP } from 'node:net';
 import type { Duplex } from 'node:stream';
@@ -29,6 +29,7 @@ import { KNOWN_MAX_MS, LoginStore, SESSION_MAX_MS, type SignedIn, type StoredSes
 import { marketplaceFile } from './marketplace';
 import { DOOR_ASSETS, loginPage, returnPage, setupPage } from './pages';
 import { checkPassword, hashPassword, passwordProblem } from './password';
+import { doorPeers, isWildcard, type Peers } from './peers';
 import { DOOR_CSP, RETURN_CSP, RUNNING_DESTS, baseHeaders, fileHeaders, pageHeaders, type Headers } from './policy';
 import { pass } from './proxy';
 import { FRAME_MAX, relay } from './relay';
@@ -39,6 +40,8 @@ export { createSetupToken, isSetUp, resetLogin, type SetupToken } from './loginS
 
 export interface DoorOptions {
   port: number;
+  /** for a reverse proxy that isn't on this computer's loopback (`peers.ts`); absent: loopback alone */
+  peers?: Peers;
   /** where browsers find it: `https://bot.example.com`, or `http://localhost:PORT` on this computer or through an SSH tunnel */
   publicUrl: string;
   /** the built app */
@@ -59,6 +62,8 @@ const BODY_MS = 10_000;
 /** room for the form around the file */
 const UPLOAD_ROOM = 64 * 1024;
 const SWEEP_MS = 1_000;
+/** the second address may not be there yet (Docker's, at boot): asked for again this often */
+const LISTEN_AGAIN_MS = 5_000;
 /** a gateway id as it may stand in a path */
 const ID = /^(?!\.{1,2}$)[\w.~-]{1,200}$/;
 const RETURNS = new Set(['/apps/signed-in', '/connectors/signed-in', IMESSAGE_SIGNED_IN_PATH]);
@@ -88,16 +93,16 @@ function cookie(req: IncomingMessage, name: string): string | undefined {
   return undefined;
 }
 
-/** The browser's address: the last one the proxy on this computer wrote down (earlier ones are the client's own word). */
-function addressOf(req: IncomingMessage): string {
+/** The browser's address: the last one the proxy wrote down (earlier ones are the client's own word). */
+function addressOf(req: IncomingMessage, peers: Peers): string {
   const peer = plainIp(req.socket.remoteAddress);
-  if (!isLoopbackAddress(peer)) return peer;
+  if (!peers.known(peer)) return peer;
   const raw = req.headers['x-forwarded-for'];
   const last = plainIp((Array.isArray(raw) ? raw.join(',') : raw ?? '').split(',').at(-1));
   return isIP(last) ? last : peer;
 }
 
-const visitor = (req: IncomingMessage): Visitor => ({ address: addressOf(req), device: (req.headers['user-agent'] ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 200) });
+const visitor = (req: IncomingMessage, peers: Peers): Visitor => ({ address: addressOf(req, peers), device: (req.headers['user-agent'] ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 200) });
 
 /** A small JSON body, read within `BODY_MS`. */
 function jsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -132,6 +137,7 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
   const { log } = o;
   const name = o.name?.trim() || 'Botolo';
   const base = baseHeaders(https);
+  const peers = o.peers ?? doorPeers();
   const store = new LoginStore(o.configDir, now, (e) => log.error('door: the login file can’t be read; nobody can sign in', errMsg(e)));
   const limits = new TryLimits(now);
   const ui = new Ui(o.webDir, origin);
@@ -184,7 +190,7 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
 
   /** A try at the login or the setup token, counted; throws when there were too many. */
   const tryOnce = (req: IncomingMessage): (() => void) => {
-    const t = limits.take(addressOf(req), store.knownBrowser(cookie(req, KNOWN)));
+    const t = limits.take(addressOf(req, peers), store.knownBrowser(cookie(req, KNOWN)));
     if (t.wait) throw new Refusal(429, 'Too many tries. Wait a few minutes and try again.', { 'retry-after': String(t.wait) });
     return t.giveBack;
   };
@@ -213,12 +219,12 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
       if (problem) { giveBack(); throw new Refusal(400, problem); }
       const step = totpStep(secret, text(body.code), now());
       if (step === null) throw new Refusal(400, 'That code isn’t right. Check the clock on your phone and try the next one.');
-      const signedIn = store.finishSetup(token, { password: await hashPassword(password), totpSecret: secret, step }, visitor(req));
+      const signedIn = store.finishSetup(token, { password: await hashPassword(password), totpSecret: secret, step }, visitor(req, peers));
       if (!signedIn) throw new Refusal(403, BAD_TOKEN);
       offered = null;
       giveBack();
       sweep();
-      log.info(`door: the login was set up from ${addressOf(req)}`);
+      log.info(`door: the login was set up from ${addressOf(req, peers)}`);
       json(res, 200, { ok: true }, signedInCookies(signedIn));
     },
     '/door/login': async (req, res, body) => {
@@ -229,14 +235,14 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
       const old = sessionOf(req);
       // both are always looked at, and which one was wrong is never said
       // (a used code is refused before anything is written, so that takes no longer either)
-      const signedIn = right && login && step !== null && step > login.lastStep ? store.signIn(login.id, step, visitor(req), old?.hash, store.knownBrowser(cookie(req, KNOWN))) : null;
+      const signedIn = right && login && step !== null && step > login.lastStep ? store.signIn(login.id, step, visitor(req, peers), old?.hash, store.knownBrowser(cookie(req, KNOWN))) : null;
       if (!signedIn) {
-        log.warn(`door: a sign-in was refused from ${addressOf(req)}`);
+        log.warn(`door: a sign-in was refused from ${addressOf(req, peers)}`);
         throw new Refusal(401, WRONG);
       }
       giveBack();
       sweep();
-      log.info(`door: signed in from ${addressOf(req)}`);
+      log.info(`door: signed in from ${addressOf(req, peers)}`);
       json(res, 200, { ok: true }, signedInCookies(signedIn));
     },
     '/door/logout': (req, res) => {
@@ -248,7 +254,7 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
       if (!sessionOf(req)) throw new Refusal(401, 'Sign in first');
       store.endAll();
       sweep();
-      log.info(`door: signed out everywhere from ${addressOf(req)}`);
+      log.info(`door: signed out everywhere from ${addressOf(req, peers)}`);
       json(res, 200, { ok: true }, [setCookie(SESSION, '', 0), setCookie(KNOWN, '', 0)], { 'clear-site-data': '"cache"' });
     },
   };
@@ -365,7 +371,7 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
   }
 
   // an upload may take as long as it moves (`proxy.ts` watches that): only the headers have a deadline here
-  const server = createServer({ headersTimeout: 15_000, requestTimeout: 0, keepAliveTimeout: 125_000 }, (req, res) => {
+  const onRequest = (req: IncomingMessage, res: ServerResponse): void => {
     for (const [k, v] of Object.entries(base)) res.setHeader(k, v);
     res.on('error', () => undefined);
     handle(req, res).catch((e: unknown) => {
@@ -373,10 +379,10 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
       log.error('door: a request failed', errMsg(e));
       json(res, 500, { error: 'Something went wrong. Try again.' });
     });
-  });
+  };
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: FRAME_MAX, perMessageDeflate: false, autoPong: false });
-  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+  const onUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
     socket.on('error', () => socket.destroy());
     const refuse = (line: string): void => { socket.end(`HTTP/1.1 ${line}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); };
     try {
@@ -396,28 +402,62 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
       log.error('door: a socket failed', errMsg(e));
       refuse('500 Internal Server Error');
     }
-  });
+  };
 
-  const port = await new Promise<number>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(o.port, '127.0.0.1', () => { server.off('error', reject); resolve((server.address() as AddressInfo).port); });
-  });
-  server.on('error', (e) => log.error('door: server error', errMsg(e)));
+  const strangers = new Set<string>();
+  const listen = async (at: string, onPort: number): Promise<Server> => {
+    const server = createServer({ headersTimeout: 15_000, requestTimeout: 0, keepAliveTimeout: 125_000 }, onRequest);
+    server.on('upgrade', onUpgrade);
+    // whoever isn't the proxy is cut off before a word is read
+    server.on('connection', (socket) => {
+      const peer = plainIp(socket.remoteAddress);
+      if (peers.known(peer)) return;
+      socket.destroy();
+      if (!peer || strangers.has(peer) || strangers.size >= 50) return;
+      strangers.add(peer);
+      log.warn(`door: cut off ${peer}, which is no proxy of yours. If it is, add it to APPUBOT_DOOR_PROXIES`);
+    });
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(onPort, at, () => { server.off('error', reject); resolve(); });
+    });
+    server.on('error', (e) => log.error('door: server error', errMsg(e)));
+    return server;
+  };
+  const all = !!peers.host && isWildcard(peers.host);
+  const servers = [await listen(all ? peers.host! : '127.0.0.1', o.port)];
+  const port = (servers[0]!.address() as AddressInfo).port;
+  let closing = false;
+  let again: NodeJS.Timeout | undefined;
+  const listenToo = async (at: string, told = false): Promise<void> => {
+    try {
+      const server = await listen(at, port);
+      if (closing) { server.close(); return; }
+      servers.push(server);
+      log.info(`door: listening for your proxy on ${at}, port ${port}`);
+    } catch (e) {
+      if (!told) log.warn(`door: can't listen on ${at}, port ${port} yet; trying on`, errMsg(e));
+      if (!closing) { again = setTimeout(() => { void listenToo(at, true); }, LISTEN_AGAIN_MS); again.unref(); }
+    }
+  };
+  if (peers.host && !all) await listenToo(peers.host);
   const saveSeen = (force: boolean): void => { try { store.saveSeen(force); } catch (e) { log.warn('door: could not save the login file', errMsg(e)); } };
   const timer = setInterval(() => { sweep(); saveSeen(false); }, SWEEP_MS);
   timer.unref();
-  log.info(`door: ${origin} is served on http://127.0.0.1:${port}`);
+  log.info(`door: ${origin} is served on http://${all ? `${peers.host}, port ` : '127.0.0.1:'}${port}`);
 
   return {
     port,
     close: async () => {
       clearInterval(timer);
       saveSeen(true);
-      const closed = new Promise<void>((r) => server.close(() => r()));
+      closing = true;
+      clearTimeout(again);
+      const closed = Promise.all(servers.map((s) => new Promise<void>((r) => s.close(() => r()))));
       for (const ws of wss.clients) ws.close(1001, 'stopping');
       await new Promise((r) => setTimeout(r, wss.clients.size ? 200 : 0));
       for (const ws of wss.clients) ws.terminate();
-      server.closeAllConnections();
+      for (const s of servers) s.closeAllConnections();
       await closed;
     },
   };

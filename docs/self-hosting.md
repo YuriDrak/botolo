@@ -2,7 +2,7 @@
 
 Run Botolo on a Debian machine that has only a shell, and use it from a web page on your own domain. Bots there can run commands, work with files and use a browser.
 
-> **New, and not fully tested yet.** Not verified so far: the installer on a clean Debian 12 or 13 machine, Caddy with a real domain, arm64, and signing in to an AppuBot account for the phone app. Those parts say "not verified" below.
+> **New, with little testing so far.** Confirmed on one real Debian server (amd64): the installer with the ready-made package, and pairing a phone with the official AppuBot app. Not confirmed yet: a real domain with HTTPS, through Caddy or another proxy, and arm64.
 
 ## What you need
 
@@ -11,7 +11,7 @@ Run Botolo on a Debian machine that has only a shell, and use it from a web page
 - 10 GB of free disk is comfortable.
 - A domain or subdomain that points to the machine, with ports **80 and 443** reachable from the internet. No domain? See [Without a public address](#without-a-public-address).
 - An authenticator app on your phone (Aegis, 2FAS, Google Authenticator, 1Password or another).
-- An account with an AI agent Botolo supports.
+- Nothing else to start: OpenCode's free models need no account. For other AI agents you need an account with them.
 
 Debian's own Node is too old (Botolo needs 22.12 or later). The installer gets a suitable one from nodejs.org, checks it and keeps it in `/opt/botolo`, apart from the system's. To provide Node yourself, use `--no-node-download`.
 
@@ -121,7 +121,7 @@ From then on you sign in with the password and a code. Keep a backup of the auth
 
 **In the Botolo app for Android:** install `botolo.apk` from the [releases](https://github.com/YuriDrak/botolo/releases) and give it your server's address. It shows the same page in an app of its own; it doesn't send notifications while closed.
 
-**In the official AppuBot app** (not verified): it reaches your server through AppuBot Connect, end-to-end encrypted, and needs a free AppuBot account.
+**In the official AppuBot app** (confirmed with the Android app from the Play Store): it reaches your server through AppuBot Connect, end-to-end encrypted, and needs a free AppuBot account.
 
 1. On the web page, sign in to your AppuBot account. The sign-in ends on a link that starts with `appubot://`, which a server can't open: copy it and paste it into the box on the web page.
 2. Go to Settings › Devices and scan the QR code with the app.

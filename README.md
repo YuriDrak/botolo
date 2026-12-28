@@ -6,7 +6,7 @@ Botolo runs on a machine that has only a shell. You open it at your own domain, 
 
 It is based on [AppuBot](https://github.com/sarthakguptadev/AppuBot)'s code and is an independent project: not made, sponsored or approved by AppuBot's authors. For a desktop app, get AppuBot itself.
 
-> **New, and not fully tested yet.** The installer has not run on a clean Debian machine with a real domain so far. Use a machine with nothing else important on it.
+> **New, with little testing so far.** The ready-made package has been installed on one real Debian server, and used there from a phone. A real domain with HTTPS is not confirmed yet. Use a machine with nothing else important on it.
 
 ## Get it
 
@@ -15,7 +15,7 @@ From the [releases](https://github.com/YuriDrak/botolo/releases):
 | | |
 | --- | --- |
 | **Server**, Debian 12 or 13, amd64 | `botolo-server-…-linux-amd64.tar.gz`, ready to run |
-| **Android**, 8.0 or later | `botolo.apk` |
+| **Android**, 8.0 or later | `botolo.apk`, or the official AppuBot app from the Play Store, which needs a free AppuBot account ([compare](docs/self-hosting.md#your-phone)) |
 
 Install the server:
 

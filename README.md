@@ -6,7 +6,7 @@ Botolo runs on a machine that has only a shell. You open it at your own domain, 
 
 It is based on [AppuBot](https://github.com/sarthakguptadev/AppuBot)'s code and is an independent project: not made, sponsored or approved by AppuBot's authors. For a desktop app, get AppuBot itself.
 
-> **New, with little testing so far.** The ready-made package has been installed on one real Debian server, and used there from a phone. A real domain with HTTPS is not confirmed yet. Use a machine with nothing else important on it.
+> **New, with little testing so far.** The ready-made package runs on one real Debian server, on its own domain with HTTPS behind Nginx Proxy Manager, and is used there from a phone. Use a machine with nothing else important on it.
 
 ## Get it
 

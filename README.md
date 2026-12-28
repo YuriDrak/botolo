@@ -78,6 +78,10 @@ Things people ask for:
 
 AppuBot keeps itself up to date. On a Mac, the first time a bot uses your apps, macOS asks you to allow Accessibility and Screen Recording; AppuBot shows you where.
 
+## Host it yourself
+
+AppuBot can also run on a Debian 12 or 13 machine that has only a shell, and you use it from a web page on your own domain or from your phone. It's new and not fully tested yet. See [Host AppuBot yourself](docs/self-hosting.md) for what it needs, how to install it and the risks.
+
 ## Your own AI plan
 
 No new subscription and no API keys. Each bot can use a different AI, and you can switch any time.

@@ -1,0 +1,204 @@
+#!/usr/bin/env bash
+# Looks after an installed AppuBot. `appubot-server help` lists what it does.
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+umask 022
+
+HERE=$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+. "$HERE/lib.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: sudo appubot-server COMMAND
+
+  setup                   print a new one-time setup link
+  status                  is it running, and how is it set up
+  logs [-f] [-n LINES]    the service's log (-f: keep following)
+  start | stop | restart
+  reset-login             remove the password and authenticator, sign everyone out, start setup again
+  shell                   a shell as the service's user, in its home
+  backup [--to FOLDER]    copy data and settings (AppuBot stops for a moment)
+  update [--no-pull] [--force]
+                          build the newest source, back up, switch; back to the old version if the new one doesn't start
+  uninstall [--delete-data]
+                          remove the program; data stays unless you ask
+  help
+EOF
+}
+
+no_more() { (($# == 0)) || die "unexpected: $*"; }
+
+cmd_setup() {
+  no_more "$@"; need_root setup
+  systemctl is-active --quiet "$SERVICE" || warn 'AppuBot is not running: sudo appubot-server start'
+  run_admin setup-token
+}
+
+cmd_status() {
+  no_more "$@"
+  local url
+  [[ -e $CURRENT ]] || die 'AppuBot is not installed here.'
+  say "Service   $(systemctl is-active "$SERVICE" || true), at boot: $(systemctl is-enabled "$SERVICE" 2>/dev/null || true)"
+  say "Version   $(basename "$(realpath "$CURRENT")")"
+  if ! is_root; then say 'The rest needs sudo.'; return; fi
+  if gateway_ok; then say 'Server    answers'; else say 'Server    does not answer'; fi
+  if door_ok; then say 'Web page  answers on this machine'; else say 'Web page  does not answer on this machine'; fi
+  url=$(conf_get "$ENV_FILE" APPUBOT_PUBLIC_URL)
+  say "Address   ${url:-none set}"
+  say "User      $(service_user)"
+  say "Since     $(systemctl show -p ActiveEnterTimestamp --value "$SERVICE"), restarts: $(systemctl show -p NRestarts --value "$SERVICE")"
+  if [[ $(conf_get "$INSTALL_CONF" USE_CADDY) == yes && -n $(conf_get "$INSTALL_CONF" DOMAIN) ]]; then
+    say "Caddy     $(systemctl is-active caddy || true)"
+  fi
+  say "Data      $(du -sh "$STATE_ROOT" | cut -f1), free on that disk: $(df -h --output=avail "$STATE_ROOT" | tail -n 1 | tr -d ' ')"
+  say "Login     $(run_admin status || echo unknown)"
+}
+
+cmd_logs() {
+  if (($# == 0)); then set -- -n 100; fi
+  exec journalctl -u "$SERVICE" "$@"
+}
+
+cmd_service() {
+  local what=$1; shift
+  no_more "$@"; need_root "$what"
+  systemctl "$what" "$SERVICE"
+  if [[ $what == stop ]]; then say 'AppuBot is stopped. It starts again at the next boot.'; return; fi
+  wait_healthy || die 'AppuBot is not answering yet: sudo appubot-server logs'
+  say 'AppuBot is up.'
+}
+
+cmd_reset_login() {
+  no_more "$@"; need_root reset-login
+  say 'This removes the password and the authenticator, and signs out every browser. Bots, chats and paired phones stay.'
+  ask_yes 'Reset the login?' || { say 'Nothing was changed.'; return 1; }
+  # works whether the server runs or not: it looks at the login again whenever the file changes
+  run_admin reset-login
+}
+
+cmd_shell() {
+  no_more "$@"; need_root shell
+  local user home
+  user=$(service_user); home=$(home_of "$user")
+  cd /
+  # --pty, a terminal of its own: what that user leaves running can't type into yours
+  exec runuser --pty -u "$user" -- env -i "HOME=$home" "USER=$user" "LOGNAME=$user" "TERM=${TERM:-linux}" SHELL=/bin/bash "LANG=${LANG:-C.UTF-8}" \
+    "NPM_CONFIG_PREFIX=$home/.local" "PATH=$home/.local/bin:$CURRENT/.node/bin:/usr/local/bin:/usr/bin:/bin" bash -c 'cd && exec bash'
+}
+
+cmd_backup() {
+  local to=$BACKUP_ROOT
+  if [[ ${1:-} == --to ]]; then [[ -n ${2:-} ]] || die '--to needs a folder.'; to=$2; shift 2; fi
+  no_more "$@"; need_root backup
+  local user; user=$(service_user)
+  take_lock
+  say 'Copying, with AppuBot stopped...'
+  make_backup manual "$to" no
+  say "Data:     $BACKUP_DATA"
+  say "Settings: $BACKUP_CONFIG"
+  say 'The settings file holds the key that opens the secrets in the data file. Keep the two in different places, and both private.'
+  if [[ $(home_of "$user") != "$OWN_HOME" ]]; then
+    warn "the home of \"$user\" is not in the copy, and AI agents keep their sign-ins there."
+  fi
+  say 'How to put them back: docs/self-hosting.md, "Restore".'
+}
+
+# git as the owner of the source folder, so root never runs what that folder's git settings say.
+source_git() {
+  local source=$1 owner; shift
+  owner=$(stat -c %U "$source")
+  if [[ $owner == root ]]; then git -C "$source" "$@"
+  else runuser -u "$owner" -- env "HOME=$(home_of "$owner")" git -C "$source" "$@"; fi
+}
+
+cmd_update() {
+  local pull=yes force=no source user now path
+  while (($#)); do
+    case $1 in --no-pull) pull=no ;; --force) force=yes ;; *) die "unknown option: $1" ;; esac
+    shift
+  done
+  need_root update
+  user=$(service_user)
+  source=$(conf_get "$INSTALL_CONF" SOURCE)
+  [[ -f $source/deploy/selfhost/install.sh ]] || die "the source is no longer in \"$source\". Get it again and run its deploy/selfhost/install.sh: your data and settings are kept."
+  # Before root runs anything from there. install.sh then looks through the whole folder.
+  for path in "$source/deploy/selfhost/install.sh" "$source/deploy/selfhost/lib.sh"; do
+    while :; do
+      if runuser -u "$user" -- test -w "$path"; then
+        die "the bots' user \"$user\" can change $path, so root won't run what is there. Put the source where only root writes, such as /usr/local/src/appubot, and run its deploy/selfhost/install.sh."
+      fi
+      [[ $path != / ]] || break
+      path=$(dirname "$path")
+    done
+  done
+  if [[ $pull == yes ]]; then
+    if source_git "$source" rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1; then
+      say "Getting the newest source in $source"
+      source_git "$source" pull --ff-only || die 'could not get the newest source. Sort it out in that folder, then: sudo appubot-server update --no-pull'
+    else
+      say "$source follows no remote branch, so it is used as it is."
+    fi
+  fi
+  now=$(source_git "$source" describe --always --dirty --abbrev=40 --exclude='*' 2>/dev/null || echo unknown)
+  if [[ $force == no && $now != unknown && $now != *-dirty && $now == "$(conf_get "$INSTALL_CONF" SOURCE_VERSION)" ]]; then
+    say 'Already up to date. (--force builds it again.)'
+    return
+  fi
+  exec bash "$source/deploy/selfhost/install.sh" --yes
+}
+
+cmd_uninstall() {
+  local delete=no user created answer=''
+  if [[ ${1:-} == --delete-data ]]; then delete=yes; shift; fi
+  no_more "$@"; need_root uninstall
+  user=$(service_user); created=$(conf_get "$INSTALL_CONF" CREATED_USER)
+  say "This stops AppuBot and removes the program ($APP_ROOT), its service, its command and its Caddy site."
+  if [[ $delete == no ]]; then
+    say "Your data ($STATE_ROOT), settings ($CONF_ROOT) and backups ($BACKUP_ROOT) stay. Installing again picks them up."
+    ask_yes 'Uninstall?' || { say 'Nothing was changed.'; return 1; }
+  else
+    say "It also DELETES every bot, chat, file and sign-in in $STATE_ROOT, and the key and login in $CONF_ROOT. This can't be undone."
+    say "Backups in $BACKUP_ROOT stay."
+    [[ -t 0 ]] || die 'this needs an answer, and there is no terminal to ask in.'
+    read -r -p 'Type "delete my data" to go on: ' answer
+    [[ $answer == 'delete my data' ]] || { say 'Nothing was changed.'; return 1; }
+  fi
+  take_lock
+  systemctl disable --now "$SERVICE" || true
+  rm -f -- "${UNIT_FILE:?}"
+  systemctl daemon-reload
+  if [[ -f $CADDY_SITE ]]; then
+    rm -f -- "${CADDY_SITE:?}"
+    systemctl reload caddy || warn 'Caddy did not reload: journalctl -u caddy'
+  fi
+  if [[ $(readlink "$COMMAND_LINK" || true) == "$CURRENT/"* ]]; then rm -f -- "${COMMAND_LINK:?}"; fi
+  rm -rf -- "${APP_ROOT:?}"
+  if id -u "$BUILD_USER" >/dev/null 2>&1; then userdel "$BUILD_USER" || true; fi
+  if [[ $delete == yes ]]; then
+    rm -rf -- "${STATE_ROOT:?}" "${CONF_ROOT:?}"
+    if [[ $created == yes ]]; then userdel "$user" || warn "the user \"$user\" could not be removed."; fi
+  fi
+  say 'AppuBot is uninstalled. Caddy, Chromium and the other packages stay.'
+}
+
+main() {
+  local command=${1:-help}
+  (($# == 0)) || shift
+  case $command in
+    setup) cmd_setup "$@" ;;
+    status) cmd_status "$@" ;;
+    logs) cmd_logs "$@" ;;
+    start|stop|restart) cmd_service "$command" "$@" ;;
+    reset-login) cmd_reset_login "$@" ;;
+    shell) cmd_shell "$@" ;;
+    backup) cmd_backup "$@" ;;
+    update) cmd_update "$@" ;;
+    uninstall) cmd_uninstall "$@" ;;
+    help|--help|-h) usage ;;
+    *) usage >&2; die "unknown command: $command" ;;
+  esac
+}
+
+# one line, read whole: an update or uninstall replaces this file while it runs
+main "$@"; exit

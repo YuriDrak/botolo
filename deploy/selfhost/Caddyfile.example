@@ -1,8 +1,8 @@
-# AppuBot behind Caddy: HTTPS with a certificate Caddy gets and renews by itself, and http:// sent on to https://.
-# install.sh writes this to /etc/caddy/conf.d/appubot.caddy with your domain in it.
+# Botolo behind Caddy: HTTPS with a certificate Caddy gets and renews by itself, and http:// sent on to https://.
+# install.sh writes this to /etc/caddy/conf.d/botolo.caddy with your domain in it.
 
 bot.example.com {
-	# AppuBot's web door. Never the gateway on 7890: that one has no login of its own.
+	# Botolo's web door. Never the gateway on 7890: that one has no login of its own.
 	reverse_proxy 127.0.0.1:7891 {
 		# The address Caddy itself sees. What a visitor claims in this header is thrown away: login limits count on it.
 		header_up X-Forwarded-For {remote_host}

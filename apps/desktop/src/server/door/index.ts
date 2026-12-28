@@ -130,7 +130,7 @@ const text = (v: unknown): string => (typeof v === 'string' && v.length <= 1024 
 export async function startDoor(o: DoorOptions, now: () => number = Date.now): Promise<{ port: number; close(): Promise<void> }> {
   const { origin, host, https } = publicOrigin(o.publicUrl);
   const { log } = o;
-  const name = o.name?.trim() || 'Self-hosted bots';
+  const name = o.name?.trim() || 'Botolo';
   const base = baseHeaders(https);
   const store = new LoginStore(o.configDir, now, (e) => log.error('door: the login file can’t be read; nobody can sign in', errMsg(e)));
   const limits = new TryLimits(now);

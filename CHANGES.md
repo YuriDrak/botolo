@@ -1,0 +1,9 @@
+# What Botolo changes
+
+Botolo is built from AppuBot's source code (https://github.com/sarthakguptadev/AppuBot), version 2026.11.01, under the Apache License 2.0. Files changed or added since the first commit, "Baseline", are Botolo's; `git diff` against that commit lists every one.
+
+- A server without a screen (`apps/desktop/src/server`), with its own login page: password and authenticator code.
+- The app as that server's web page (`apps/desktop/vite.selfhost.config.ts`), without plans, cloud computers or support chat.
+- An installer and service for Debian (`deploy/selfhost`).
+- An Android app that opens the server's page (`apps/android`).
+- Its own name, icon and bot face (`brand`, `apps/desktop/scripts/brand.mjs`), put in as it is built.

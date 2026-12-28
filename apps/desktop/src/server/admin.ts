@@ -1,5 +1,5 @@
 /**
- * The web page's login from the server's own shell (`appubot-server`, deploy/selfhost), run as the service's user with
+ * The web page's login from the server's own shell (`botolo`, deploy/selfhost), run as the service's user with
  * its environment: `setup-token` (a one-time token for the first setup), `reset-login`, `status` (JSON). Works whether
  * the server runs or not.
  */

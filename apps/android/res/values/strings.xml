@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Botolo</string>
+    <string name="title">Your server</string>
+    <string name="body">Type the address you open Botolo at.</string>
+    <string name="hint">bot.your-domain.com</string>
+    <string name="open">Open</string>
+    <string name="bad">That isn’t an address Botolo can open. It looks like bot.your-domain.com.</string>
+    <string name="unreachable">Can’t reach %1$s. Check that the server is on and the phone is online.</string>
+    <string name="retry">Try again</string>
+    <string name="change">Change server</string>
+    <string name="unsafe">The certificate of %1$s isn’t valid, so nothing was sent to it.</string>
+    <string name="saving">Saving to Downloads</string>
+</resources>

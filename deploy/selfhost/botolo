@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Looks after an installed AppuBot. `appubot-server help` lists what it does.
+# Looks after an installed Botolo. `botolo help` lists what it does.
 set -euo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 umask 022
@@ -10,7 +10,7 @@ HERE=$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")
 
 usage() {
   cat <<'EOF'
-Usage: sudo appubot-server COMMAND
+Usage: sudo botolo COMMAND
 
   setup                   print a new one-time setup link
   status                  is it running, and how is it set up
@@ -18,7 +18,7 @@ Usage: sudo appubot-server COMMAND
   start | stop | restart
   reset-login             remove the password and authenticator, sign everyone out, start setup again
   shell                   a shell as the service's user, in its home
-  backup [--to FOLDER]    copy data and settings (AppuBot stops for a moment)
+  backup [--to FOLDER]    copy data and settings (Botolo stops for a moment)
   update [--no-pull] [--force]
                           build the newest source, back up, switch; back to the old version if the new one doesn't start
   uninstall [--delete-data]
@@ -31,14 +31,14 @@ no_more() { (($# == 0)) || die "unexpected: $*"; }
 
 cmd_setup() {
   no_more "$@"; need_root setup
-  systemctl is-active --quiet "$SERVICE" || warn 'AppuBot is not running: sudo appubot-server start'
+  systemctl is-active --quiet "$SERVICE" || warn 'Botolo is not running: sudo botolo start'
   run_admin setup-token
 }
 
 cmd_status() {
   no_more "$@"
   local url
-  [[ -e $CURRENT ]] || die 'AppuBot is not installed here.'
+  [[ -e $CURRENT ]] || die 'Botolo is not installed here.'
   say "Service   $(systemctl is-active "$SERVICE" || true), at boot: $(systemctl is-enabled "$SERVICE" 2>/dev/null || true)"
   say "Version   $(basename "$(realpath "$CURRENT")")"
   if ! is_root; then say 'The rest needs sudo.'; return; fi
@@ -64,9 +64,9 @@ cmd_service() {
   local what=$1; shift
   no_more "$@"; need_root "$what"
   systemctl "$what" "$SERVICE"
-  if [[ $what == stop ]]; then say 'AppuBot is stopped. It starts again at the next boot.'; return; fi
-  wait_healthy || die 'AppuBot is not answering yet: sudo appubot-server logs'
-  say 'AppuBot is up.'
+  if [[ $what == stop ]]; then say 'Botolo is stopped. It starts again at the next boot.'; return; fi
+  wait_healthy || die 'Botolo is not answering yet: sudo botolo logs'
+  say 'Botolo is up.'
 }
 
 cmd_reset_login() {
@@ -93,7 +93,7 @@ cmd_backup() {
   no_more "$@"; need_root backup
   local user; user=$(service_user)
   take_lock
-  say 'Copying, with AppuBot stopped...'
+  say 'Copying, with Botolo stopped...'
   make_backup manual "$to" no
   say "Data:     $BACKUP_DATA"
   say "Settings: $BACKUP_CONFIG"
@@ -122,11 +122,14 @@ cmd_update() {
   user=$(service_user)
   source=$(conf_get "$INSTALL_CONF" SOURCE)
   [[ -f $source/deploy/selfhost/install.sh ]] || die "the source is no longer in \"$source\". Get it again and run its deploy/selfhost/install.sh: your data and settings are kept."
+  if [[ -f $source/PREBUILT ]]; then
+    die "this was installed from a ready-made package. Download the newer one, unpack it in /usr/local/src and run its deploy/selfhost/install.sh: your data and settings are kept, with a backup first."
+  fi
   # Before root runs anything from there. install.sh then looks through the whole folder.
   for path in "$source/deploy/selfhost/install.sh" "$source/deploy/selfhost/lib.sh"; do
     while :; do
       if runuser -u "$user" -- test -w "$path"; then
-        die "the bots' user \"$user\" can change $path, so root won't run what is there. Put the source where only root writes, such as /usr/local/src/appubot, and run its deploy/selfhost/install.sh."
+        die "the bots' user \"$user\" can change $path, so root won't run what is there. Put the source where only root writes, such as /usr/local/src/botolo, and run its deploy/selfhost/install.sh."
       fi
       [[ $path != / ]] || break
       path=$(dirname "$path")
@@ -135,7 +138,7 @@ cmd_update() {
   if [[ $pull == yes ]]; then
     if source_git "$source" rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1; then
       say "Getting the newest source in $source"
-      source_git "$source" pull --ff-only || die 'could not get the newest source. Sort it out in that folder, then: sudo appubot-server update --no-pull'
+      source_git "$source" pull --ff-only || die 'could not get the newest source. Sort it out in that folder, then: sudo botolo update --no-pull'
     else
       say "$source follows no remote branch, so it is used as it is."
     fi
@@ -153,7 +156,7 @@ cmd_uninstall() {
   if [[ ${1:-} == --delete-data ]]; then delete=yes; shift; fi
   no_more "$@"; need_root uninstall
   user=$(service_user); created=$(conf_get "$INSTALL_CONF" CREATED_USER)
-  say "This stops AppuBot and removes the program ($APP_ROOT), its service, its command and its Caddy site."
+  say "This stops Botolo and removes the program ($APP_ROOT), its service, its command and its Caddy site."
   if [[ $delete == no ]]; then
     say "Your data ($STATE_ROOT), settings ($CONF_ROOT) and backups ($BACKUP_ROOT) stay. Installing again picks them up."
     ask_yes 'Uninstall?' || { say 'Nothing was changed.'; return 1; }
@@ -179,7 +182,7 @@ cmd_uninstall() {
     rm -rf -- "${STATE_ROOT:?}" "${CONF_ROOT:?}"
     if [[ $created == yes ]]; then userdel "$user" || warn "the user \"$user\" could not be removed."; fi
   fi
-  say 'AppuBot is uninstalled. Caddy, Chromium and the other packages stay.'
+  say 'Botolo is uninstalled. Caddy, Chromium and the other packages stay.'
 }
 
 main() {

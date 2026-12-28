@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Il tuo server</string>
+    <string name="body">Scrivi l’indirizzo a cui apri Botolo.</string>
+    <string name="hint">bot.tuo-dominio.it</string>
+    <string name="open">Apri</string>
+    <string name="bad">Botolo non può aprire questo indirizzo. Dev’essere simile a bot.tuo-dominio.it.</string>
+    <string name="unreachable">Impossibile raggiungere %1$s. Controlla che il server sia acceso e il telefono online.</string>
+    <string name="retry">Riprova</string>
+    <string name="change">Cambia server</string>
+    <string name="unsafe">Il certificato di %1$s non è valido: non è stato inviato nulla.</string>
+    <string name="saving">Salvataggio in Download</string>
+</resources>

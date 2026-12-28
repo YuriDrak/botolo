@@ -8,7 +8,7 @@ import { createRenderer } from './render';
 import { createSecretBox, loadKey } from './secretBox';
 
 let dir: string;
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'appubot-server-')); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'botolo-server-')); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 describe('the server\'s secrets', () => {
@@ -39,9 +39,9 @@ describe('the server\'s secrets', () => {
 describe('the server\'s folders', () => {
   it('keeps data and config apart, and takes the service\'s', () => {
     const c = serverConfig({}, '/opt/x/apps/desktop/out/server', '/home/ada');
-    expect(c.paths.dataDir).toBe('/home/ada/.local/share/appubot-server');
-    expect(c.configDir).toBe('/home/ada/.config/appubot-server');
-    expect(c.paths.bridgePath).toBe('/opt/x/packages/mcp-bridge/dist/bridge.mjs');
+    expect(c.paths.dataDir).toBe('/home/ada/.local/share/botolo');
+    expect(c.configDir).toBe('/home/ada/.config/botolo');
+    expect(c.paths.bridgePath).toBe('/opt/x/apps/desktop/out/server/bridge.mjs');
     expect(serverConfig({ APPUBOT_DATA_DIR: '/var/lib/a', APPUBOT_PORT: '8001' }, '/o', '/h')).toMatchObject({ gatewayPort: 8001, paths: { dataDir: '/var/lib/a', filesDir: '/var/lib/a/files' } });
   });
 

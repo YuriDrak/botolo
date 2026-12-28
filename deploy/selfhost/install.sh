@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs AppuBot as a service on Debian 12 or 13, or brings an installed one up to this version. Safe to run again.
+# Installs Botolo as a service on Debian 12 or 13, or brings an installed one up to this version. Safe to run again.
 # See docs/self-hosting.md.
 set -euo pipefail
 
@@ -27,7 +27,7 @@ Usage: ./deploy/selfhost/install.sh [options]
 
   --domain NAME        the address you will open, such as bot.example.com
   --no-domain          no public address: reach it through an SSH tunnel
-  --user NAME          run as this existing user instead of a new one named "appubot"
+  --user NAME          run as this existing user instead of a new one named "botolo"
   --no-caddy           don't install or touch Caddy: you run your own web server
   --no-node-download   stop if the system has no Node 22.12 or later, instead of getting one from nodejs.org
   --yes                don't ask before starting
@@ -80,6 +80,9 @@ check_domain() {
   esac
 }
 
+# a release's package, built already: it is copied as it is
+PREBUILT=no; [[ -f $SOURCE/PREBUILT ]] && PREBUILT=yes
+
 EXISTING=no; RUN_GROUP=''; RUN_HOME=''; PROTECT_HOME=yes; CREATE_USER=no; NODE_FROM=''; NODE_ROOT=''; ARCH=''; MISSING=()
 
 # System Node, only from where the service can reach it too (not nvm in somebody's home).
@@ -93,10 +96,10 @@ find_node() {
   done
   NODE_ROOT="$APP_ROOT/node-v$NODE_VERSION"
   if [[ -x $NODE_ROOT/bin/node ]]; then NODE_FROM="Node $NODE_VERSION, already in $NODE_ROOT"; return; fi
-  [[ $NODE_DOWNLOAD == yes ]] || die "AppuBot needs Node 22.12 or later, and Debian 12 and 13 come with an older one.
-Either leave out --no-node-download, and this script puts Node $NODE_VERSION from nodejs.org in $NODE_ROOT (checked, and only for AppuBot),
+  [[ $NODE_DOWNLOAD == yes ]] || die "Botolo needs Node 22.12 or later, and Debian 12 and 13 come with an older one.
+Either leave out --no-node-download, and this script puts Node $NODE_VERSION from nodejs.org in $NODE_ROOT (checked, and only for Botolo),
 or install it yourself (https://nodejs.org/en/download) so that /usr/bin or /usr/local/bin has node and npx."
-  NODE_FROM="Node $NODE_VERSION from nodejs.org (checked by SHA-256), into $NODE_ROOT, only for AppuBot"
+  NODE_FROM="Node $NODE_VERSION from nodejs.org (checked by SHA-256), into $NODE_ROOT, only for Botolo"
 }
 
 # Root runs this folder's scripts and installs its code, so on an update the bots' user must not be able to change it.
@@ -107,7 +110,8 @@ check_source() {
   while ! runuser -u "$user" -- test -w "$dir"; do
     if [[ $dir == / ]]; then
       # no folder above it: then nothing inside it either
-      dir=$(runuser -u "$user" -- find "$SOURCE" -name node_modules -prune -o ! -type l -writable -print -quit 2>/dev/null) || true
+      if [[ $PREBUILT == yes ]]; then dir=$(runuser -u "$user" -- find "$SOURCE" ! -type l -writable -print -quit 2>/dev/null) || true
+      else dir=$(runuser -u "$user" -- find "$SOURCE" -name node_modules -prune -o ! -type l -writable -print -quit 2>/dev/null) || true; fi
       break
     fi
     dir=$(dirname "$dir")
@@ -115,7 +119,7 @@ check_source() {
   [[ -n $dir ]] || return 0
   if [[ $EXISTING == yes ]]; then
     die "the bots run as \"$user\" and can change $dir, so a bot could slip its own code into this update.
-Put the source where only root writes and run it from there: sudo git clone <address> /usr/local/src/appubot"
+Put the source where only root writes and run it from there: sudo git clone <address> /usr/local/src/botolo"
   fi
   warn "the bots will run as \"$user\", who can change $dir. Updates from there will be refused: keep the source in /usr/local/src instead."
 }
@@ -132,27 +136,34 @@ look_around() {
     warn "this is not Debian 12 or 13 (${os:-unknown} ${release}); a real run would stop here."
   fi
   if [[ ! -d /run/systemd/system ]]; then
-    [[ $DRY_RUN == yes ]] || die 'systemd is not running here (a container?). AppuBot is installed as a systemd service.'
+    [[ $DRY_RUN == yes ]] || die 'systemd is not running here (a container?). Botolo is installed as a systemd service.'
     warn 'systemd is not running here; a real run would stop here.'
   fi
   ARCH=$(dpkg --print-architecture 2>/dev/null || true)
-  [[ $ARCH == amd64 || $ARCH == arm64 ]] || die "AppuBot runs on amd64 and arm64, not on \"${ARCH:-unknown}\"."
-  for p in package.json pnpm-lock.yaml apps/desktop/vite.server.config.ts deploy/selfhost/appubot.service deploy/selfhost/Caddyfile.example deploy/selfhost/appubot-server; do
-    [[ -f $SOURCE/$p ]] || die "$SOURCE is not a complete copy of the source: $p is missing."
+  [[ $ARCH == amd64 || $ARCH == arm64 ]] || die "Botolo runs on amd64 and arm64, not on \"${ARCH:-unknown}\"."
+  local -a parts=(package.json deploy/selfhost/botolo.service deploy/selfhost/Caddyfile.example deploy/selfhost/botolo)
+  if [[ $PREBUILT == yes ]]; then
+    [[ $(head -n 1 "$SOURCE/PREBUILT") == "$ARCH" ]] || die "this package is for $(head -n 1 "$SOURCE/PREBUILT"), and this machine is $ARCH. Get the source instead and run its deploy/selfhost/install.sh."
+    parts+=(apps/desktop/out/server/index.js apps/desktop/out/server/admin.js apps/desktop/out/server/bridge.mjs apps/desktop/out/selfhost/index.html node_modules)
+  else
+    parts+=(pnpm-lock.yaml apps/desktop/vite.server.config.ts)
+  fi
+  for p in "${parts[@]}"; do
+    [[ -e $SOURCE/$p ]] || die "$SOURCE is not a complete copy of the source: $p is missing."
   done
 
   # earlier answers
   if [[ -e $CURRENT ]]; then EXISTING=yes; fi
   saved=$(conf_get "$INSTALL_CONF" SERVICE_USER)
   if [[ -n $saved && -n $RUN_USER && $saved != "$RUN_USER" ]]; then
-    die "AppuBot is set up here for \"$saved\", and its data belongs to that user."
+    die "Botolo is set up here for \"$saved\", and its data belongs to that user."
   fi
   RUN_USER=${RUN_USER:-${saved:-$DEFAULT_USER}}
   if [[ $DOMAIN_SET == no ]]; then
     if [[ -f $INSTALL_CONF ]]; then
       DOMAIN=$(conf_get "$INSTALL_CONF" DOMAIN)
     elif [[ $ASSUME_YES == no && $DRY_RUN == no && -t 0 ]]; then
-      say 'Which domain will you open AppuBot at, such as bot.example.com?'
+      say 'Which domain will you open Botolo at, such as bot.example.com?'
       read -r -p 'Leave it empty to use an SSH tunnel instead: ' DOMAIN
     fi
   fi
@@ -163,9 +174,9 @@ look_around() {
 
   # the user
   [[ $RUN_USER =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "\"$RUN_USER\" is not a valid user name."
-  [[ $RUN_USER != root && $RUN_USER != "$BUILD_USER" ]] || die "AppuBot must not run as $RUN_USER: its bots run commands."
+  [[ $RUN_USER != root && $RUN_USER != "$BUILD_USER" ]] || die "Botolo must not run as $RUN_USER: its bots run commands."
   if id -u "$RUN_USER" >/dev/null 2>&1; then
-    [[ $(id -u "$RUN_USER") -ne 0 ]] || die "\"$RUN_USER\" is root under another name. AppuBot must not run as root."
+    [[ $(id -u "$RUN_USER") -ne 0 ]] || die "\"$RUN_USER\" is root under another name. Botolo must not run as root."
     RUN_GROUP=$(id -gn "$RUN_USER")
     RUN_HOME=$(home_of "$RUN_USER")
     [[ $RUN_HOME =~ ^/[A-Za-z0-9._/-]+$ && ( -d $RUN_HOME || $RUN_HOME == "$OWN_HOME" ) ]] || die "\"$RUN_USER\" has no usable home folder (\"$RUN_HOME\")."
@@ -194,7 +205,7 @@ look_around() {
     done
   fi
   if [[ -n $DOMAIN && $USE_CADDY == yes ]] && grep -qxE '80|443' <<< "$busy" && ! systemctl is-active --quiet caddy 2>/dev/null; then
-    [[ $DRY_RUN == yes ]] || die 'another web server already uses port 80 or 443. Run again with --no-caddy and point that server at AppuBot: docs/self-hosting.md has an nginx example.'
+    [[ $DRY_RUN == yes ]] || die 'another web server already uses port 80 or 443. Run again with --no-caddy and point that server at Botolo: docs/self-hosting.md has an nginx example.'
     warn 'another web server uses port 80 or 443; a real run would stop and suggest --no-caddy.'
   fi
 }
@@ -202,7 +213,7 @@ look_around() {
 show_plan() {
   local memory
   say ''
-  if [[ $EXISTING == yes ]]; then say 'AppuBot on this machine: update to the version in this folder'; else say 'AppuBot on this machine: new installation'; fi
+  if [[ $EXISTING == yes ]]; then say 'Botolo on this machine: update to the version in this folder'; else say 'Botolo on this machine: new installation'; fi
   say ''
   say "  Source     $SOURCE"
   if [[ $CREATE_USER == yes ]]; then say "  Runs as    $RUN_USER, a new user with no password and no sudo"
@@ -212,7 +223,8 @@ show_plan() {
   say "  Settings   $CONF_ROOT (the key and the login in $PRIVATE_DIR)"
   say "  Node       $NODE_FROM"
   say "  Packages   ${MISSING[*]:-all there already}"
-  say "  Build      as \"$BUILD_USER\", a user of its own, with npm packages (over 1 GB unpacked)"
+  if [[ $PREBUILT == yes ]]; then say '  Build      none: this package is ready to run'
+  else say "  Build      as \"$BUILD_USER\", a user of its own, with npm packages (over 1 GB unpacked)"; fi
   say "  Service    $UNIT_FILE, started at every boot"
   say "  Command    $COMMAND_LINK"
   if [[ -n $DOMAIN ]]; then
@@ -231,7 +243,7 @@ show_plan() {
     fi
   fi
   memory=$(awk '/^(MemTotal|SwapTotal):/ {s += $2} END {print int(s / 1024)}' /proc/meminfo)
-  if ((memory < 3800)); then
+  if [[ $PREBUILT == no ]] && ((memory < 3800)); then
     warn "this machine has $memory MB of memory and swap together. Building the web page needs about 4 GB: add swap first if it fails."
   fi
   if [[ $(sysctl -n kernel.unprivileged_userns_clone 2>/dev/null || echo 1) == 0 || $(sysctl -n user.max_user_namespaces 2>/dev/null || echo 1) == 0 ]]; then
@@ -261,10 +273,10 @@ make_users_and_folders() {
   run install -d -m 0755 -o root -g root "$APP_ROOT" "$RELEASES"
   [[ -d $STATE_ROOT ]] || run install -d -m 0755 -o root -g root "$STATE_ROOT"
   if [[ $CREATE_USER == yes ]]; then
-    run useradd --system --user-group --create-home --home-dir "$OWN_HOME" --shell /usr/sbin/nologin --comment 'AppuBot and its bots' "$RUN_USER"
+    run useradd --system --user-group --create-home --home-dir "$OWN_HOME" --shell /usr/sbin/nologin --comment 'Botolo and its bots' "$RUN_USER"
   fi
-  if ! id -u "$BUILD_USER" >/dev/null 2>&1; then
-    run useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --comment 'Builds AppuBot' "$BUILD_USER"
+  if [[ $PREBUILT == no ]] && ! id -u "$BUILD_USER" >/dev/null 2>&1; then
+    run useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --comment 'Builds Botolo' "$BUILD_USER"
   fi
   # The top folders are root's, so the bots can't swap what is made in them. Nothing here is done recursively: a bot
   # could have put a link inside.
@@ -298,6 +310,25 @@ install_node() {
 BUILD_DIR=''; RELEASE=''
 remove_build_dir() { if [[ $BUILD_DIR == "$APP_ROOT"/.build-* ]]; then rm -rf -- "${BUILD_DIR:?}"; fi; }
 
+# A release's package, copied to where versions go. Nothing in use is touched until switch_to.
+copy_release() {
+  step 'Copying the program'
+  local version
+  version=$(sed -nE '/^ *"version": *"([0-9A-Za-z.-]+)".*/{s//\1/p;q}' "$SOURCE/apps/desktop/package.json")
+  RELEASE="$RELEASES/$(date +%Y%m%d-%H%M%S)-${version:-unknown}"
+  if [[ $DRY_RUN == yes ]]; then say "would copy $SOURCE to $RELEASE, owned by root"; return; fi
+  BUILD_DIR=$(mktemp -d "$APP_ROOT/.build-XXXXXX")
+  trap remove_build_dir EXIT
+  mkdir "$BUILD_DIR/src"
+  tar -C "$SOURCE" --exclude=./.node -c . | tar -C "$BUILD_DIR/src" --no-same-owner -x
+  ln -s "$NODE_ROOT" "$BUILD_DIR/src/.node"
+  chown -Rh root:root "$BUILD_DIR/src"
+  chmod -R u-s,g-s,go-w,a+rX "$BUILD_DIR/src"
+  mv -T "$BUILD_DIR/src" "$RELEASE"
+  remove_build_dir
+  trap - EXIT
+}
+
 # Builds in a folder of its own as BUILD_USER, who can't see the bots' data, then hands the result to root. Nothing in use
 # is touched until switch_to.
 build_release() {
@@ -326,7 +357,7 @@ npx --yes $pnpm run build:selfhost"
     --exclude=./apps/desktop/out --exclude=./apps/desktop/release -c . | tar -C "$BUILD_DIR/src" --no-same-owner -x
   chown -Rh "$BUILD_USER:$BUILD_USER" "$BUILD_DIR/src" "$BUILD_DIR/home"
   # as a unit of its own: whatever a package's install script leaves running ends with it
-  systemd-run --quiet --collect --pipe --wait --service-type=exec --unit="appubot-build-$$" \
+  systemd-run --quiet --collect --pipe --wait --service-type=exec --unit="botolo-build-$$" \
     -p User="$BUILD_USER" -p Group="$BUILD_USER" -p WorkingDirectory="$BUILD_DIR/src" \
     -p ProtectSystem=strict -p ReadWritePaths="$BUILD_DIR" -p ProtectHome=yes -p PrivateTmp=yes -p NoNewPrivileges=yes \
     -p InaccessiblePaths="-$STATE_ROOT -$CONF_ROOT -$BACKUP_ROOT" -p Nice=10 \
@@ -334,14 +365,14 @@ npx --yes $pnpm run build:selfhost"
     --setenv=ELECTRON_SKIP_BINARY_DOWNLOAD=1 --setenv=NODE_OPTIONS=--max-old-space-size=3072 \
     /bin/bash -euc "$commands" < /dev/null || die 'the build failed; see above. Nothing that was running has changed.'
 
-  for need in apps/desktop/out/server/index.js apps/desktop/out/server/admin.js apps/desktop/out/selfhost packages/mcp-bridge/dist/bridge.mjs; do
+  for need in apps/desktop/out/server/index.js apps/desktop/out/server/admin.js apps/desktop/out/server/bridge.mjs apps/desktop/out/selfhost; do
     [[ -e $BUILD_DIR/src/$need ]] || die "the build made no $need."
   done
   # root runs these: the originals again, not what the build may have made of them
   rm -rf -- "${BUILD_DIR:?}/src/deploy" "${BUILD_DIR:?}/src/.node"
   install -d -m 0755 "$BUILD_DIR/src/deploy/selfhost"
-  install -m 0644 "$HERE/lib.sh" "$HERE/appubot.service" "$HERE/Caddyfile.example" "$BUILD_DIR/src/deploy/selfhost/"
-  install -m 0755 "$HERE/install.sh" "$HERE/appubot-server" "$BUILD_DIR/src/deploy/selfhost/"
+  install -m 0644 "$HERE/lib.sh" "$HERE/botolo.service" "$HERE/Caddyfile.example" "$BUILD_DIR/src/deploy/selfhost/"
+  install -m 0755 "$HERE/install.sh" "$HERE/botolo" "$BUILD_DIR/src/deploy/selfhost/"
   ln -s "$NODE_ROOT" "$BUILD_DIR/src/.node"
   # the package store shares its files with node_modules: gone first, so nobody else holds them
   rm -rf -- "${BUILD_DIR:?}/home"
@@ -361,8 +392,8 @@ env_lines() {
   else
     lang=$(conf_get /etc/default/locale LANG)
     [[ ${lang,,} == *utf*8* ]] || lang=C.UTF-8
-    old="# What AppuBot's service is told. Lines you add are kept; after a change: sudo appubot-server restart
-# No passwords or keys here: put those in AppuBot itself.
+    old="# What Botolo's service is told. Lines you add are kept; after a change: sudo botolo restart
+# No passwords or keys here: put those in Botolo itself.
 LANG=$lang"
   fi
   printf '%s\n' "$old" \
@@ -373,6 +404,7 @@ LANG=$lang"
 # The commit the source is at, asked as the folder's owner: git refuses another user's folder, and root needn't trust its settings.
 source_version() {
   local owner
+  if [[ $PREBUILT == yes ]]; then sed -n 2p "$SOURCE/PREBUILT"; return; fi
   owner=$(stat -c %U "$SOURCE")
   if is_root && [[ $owner != root ]]; then
     runuser -u "$owner" -- env "HOME=$(home_of "$owner")" git -C "$SOURCE" describe --always --dirty --abbrev=40 --exclude='*' 2>/dev/null || echo unknown
@@ -389,7 +421,7 @@ write_settings() {
   if [[ $CREATE_USER == yes ]]; then created=yes; fi
   version=$(source_version)
   write_file "$INSTALL_CONF" 0644 root:root <<EOF
-# Written by install.sh, read by appubot-server.
+# Written by install.sh, read by botolo.
 SERVICE_USER=$RUN_USER
 CREATED_USER=${created:-no}
 DOMAIN=$DOMAIN
@@ -401,19 +433,19 @@ EOF
 
 write_unit() {
   sed -e "s|@USER@|$RUN_USER|g" -e "s|@GROUP@|$RUN_GROUP|g" -e "s|@HOME@|$RUN_HOME|g" -e "s|@PROTECT_HOME@|$PROTECT_HOME|g" \
-    "$HERE/appubot.service" | write_file "$UNIT_FILE" 0644 root:root
+    "$HERE/botolo.service" | write_file "$UNIT_FILE" 0644 root:root
 }
 
 start_new_version() {
   if [[ $DRY_RUN == yes ]]; then
-    if [[ $EXISTING == yes ]]; then say "would stop AppuBot and back it up to $BACKUP_ROOT"; fi
+    if [[ $EXISTING == yes ]]; then say "would stop Botolo and back it up to $BACKUP_ROOT"; fi
     write_settings
     write_unit
-    say "would point $CURRENT at the new version and $COMMAND_LINK at its appubot-server"
+    say "would point $CURRENT at the new version and $COMMAND_LINK at its botolo"
     run systemctl daemon-reload
     run systemctl enable "$SERVICE"
     run systemctl restart "$SERVICE"
-    say 'would wait until AppuBot answers, and go back to the old version if it does not'
+    say 'would wait until Botolo answers, and go back to the old version if it does not'
     return
   fi
 
@@ -423,28 +455,28 @@ start_new_version() {
     old=$(realpath -e "$CURRENT")
     kept=$(mktemp -d "$APP_ROOT/.previous-XXXXXX")
     for file in "${settings[@]}"; do if [[ -f $file ]]; then cp -p "$file" "$kept/"; fi; done
-    step 'Backing up, with AppuBot stopped'
+    step 'Backing up, with Botolo stopped'
     make_backup before-update "$BACKUP_ROOT" yes
     # interrupted from here on: at least start what is there
     trap 'systemctl start "$SERVICE" || true' EXIT
   fi
-  step 'Starting AppuBot'
+  step 'Starting Botolo'
   # A failing step must reach the way back below, so nothing here may end the script.
   { write_settings && write_unit && switch_to "$RELEASE" \
-    && ln -sfn "$CURRENT/deploy/selfhost/appubot-server" "$COMMAND_LINK" \
+    && ln -sfn "$CURRENT/deploy/selfhost/botolo" "$COMMAND_LINK" \
     && systemctl daemon-reload && systemctl enable --quiet "$SERVICE" && systemctl restart "$SERVICE" && wait_healthy; } || ok=no
   if [[ $ok == yes ]]; then
     trap - EXIT
     if [[ -n $kept ]]; then rm -rf -- "${kept:?}"; fi
     tidy_up "$old"
-    say 'AppuBot is up.'
+    say 'Botolo is up.'
     return
   fi
 
   journalctl -u "$SERVICE" -n 40 --no-pager >&2 || true
   systemctl stop "$SERVICE" || true
   if [[ -z $old ]]; then
-    die 'AppuBot did not start. It is installed but stopped; its log is above. When the cause is fixed, run this again.'
+    die 'Botolo did not start. It is installed but stopped; its log is above. When the cause is fixed, run this again.'
   fi
   warn 'the new version did not start; going back to the old one.'
   switch_to "$old"
@@ -455,7 +487,7 @@ start_new_version() {
   systemctl daemon-reload
   systemctl restart "$SERVICE" || true
   trap - EXIT
-  wait_healthy || die "the old version did not come back either: sudo appubot-server logs. The data from before the update is in $BACKUP_DATA (docs/self-hosting.md, \"Restore\")."
+  wait_healthy || die "the old version did not come back either: sudo botolo logs. The data from before the update is in $BACKUP_DATA (docs/self-hosting.md, \"Restore\")."
   die "the update failed and the old version is running again. The new one ran for a moment on your data; the copy from before is $BACKUP_DATA."
 }
 
@@ -468,7 +500,7 @@ tidy_up() {
   [[ -d $BACKUP_ROOT ]] || return 0
   for kind in data config; do
     while IFS= read -r file; do rm -f -- "${file:?}"; done \
-      < <(find "$BACKUP_ROOT" -maxdepth 1 -type f -name "appubot-$kind-*-before-update.tar.gz" | sort -r | tail -n +4)
+      < <(find "$BACKUP_ROOT" -maxdepth 1 -type f -name "botolo-$kind-*-before-update.tar.gz" | sort -r | tail -n +4)
   done
 }
 
@@ -484,8 +516,8 @@ setup_caddy() {
   fi
   stamp=$(date +%Y%m%d-%H%M%S)
   # next to the Caddyfile, not in conf.d: an import of everything there would read it
-  old_site="/etc/caddy/appubot.caddy.before-$stamp"
-  old_main="$CADDY_FILE.before-appubot-$stamp"
+  old_site="/etc/caddy/botolo.caddy.before-$stamp"
+  old_main="$CADDY_FILE.before-botolo-$stamp"
   install -d -m 0755 "$CADDY_DIR"
   if [[ -f $CADDY_SITE ]]; then had_site=yes; cp -p "$CADDY_SITE" "$old_site"; fi
   if [[ -f $CADDY_FILE ]]; then had_main=yes; fi
@@ -496,7 +528,7 @@ setup_caddy() {
       say "The old $CADDY_FILE is kept as $old_main"
     fi
     { if [[ $had_main == yes ]]; then cat "$CADDY_FILE"; echo; fi
-      printf '# added by AppuBot: the sites in conf.d\n%s\n' "$import"; } | write_file "$CADDY_FILE" 0644 root:root
+      printf '# added by Botolo: the sites in conf.d\n%s\n' "$import"; } | write_file "$CADDY_FILE" 0644 root:root
   fi
   write_file "$CADDY_SITE" 0644 root:root <<< "$site"
 
@@ -506,12 +538,12 @@ setup_caddy() {
     if [[ $added == yes ]]; then
       if [[ $had_main == yes ]]; then mv -fT "$old_main" "$CADDY_FILE"; else rm -f -- "${CADDY_FILE:?}"; fi
     fi
-    die "Caddy refuses the new configuration (see above), so its files are back as they were. AppuBot itself is running.
+    die "Caddy refuses the new configuration (see above), so its files are back as they were. Botolo itself is running.
 Is https://$DOMAIN already in your Caddyfile? Fix that and run this again, or use --no-caddy."
   fi
   if [[ $had_site == yes ]]; then rm -f -- "${old_site:?}"; fi
   systemctl enable --quiet caddy
-  systemctl reload-or-restart caddy || die 'Caddy did not take the new configuration: journalctl -u caddy. AppuBot itself is running.'
+  systemctl reload-or-restart caddy || die 'Caddy did not take the new configuration: journalctl -u caddy. Botolo itself is running.'
 }
 
 finish() {
@@ -522,14 +554,14 @@ finish() {
     say "  - Ports 80 and 443 (TCP) open from the internet to this machine: firewall, router, or your provider's panel."
     say "  - Never open $(gateway_port) or $(door_port): they are for this machine alone."
   else
-    say 'AppuBot is reachable from this machine alone. On your own computer, open a tunnel and leave it running:'
+    say 'Botolo is reachable from this machine alone. On your own computer, open a tunnel and leave it running:'
     say "  ssh -N -L $(door_port):127.0.0.1:$(door_port) YOU@THIS-MACHINE"
     say "then open http://localhost:$(door_port) there."
   fi
   say ''
-  if [[ $EXISTING == yes ]]; then say 'Not set up yet? sudo appubot-server setup'; return; fi
-  if [[ $DRY_RUN == yes ]]; then say 'would print the one-time setup link (appubot-server setup)'; return; fi
-  "$CURRENT/deploy/selfhost/appubot-server" setup || warn 'no setup link yet: sudo appubot-server setup'
+  if [[ $EXISTING == yes ]]; then say 'Not set up yet? sudo botolo setup'; return; fi
+  if [[ $DRY_RUN == yes ]]; then say 'would print the one-time setup link (botolo setup)'; return; fi
+  "$CURRENT/deploy/selfhost/botolo" setup || warn 'no setup link yet: sudo botolo setup'
 }
 
 main() {
@@ -547,7 +579,7 @@ main() {
   install_packages
   make_users_and_folders
   install_node
-  build_release
+  if [[ $PREBUILT == yes ]]; then copy_release; else build_release; fi
   start_new_version
   setup_caddy
   finish

@@ -1,28 +1,28 @@
 # shellcheck shell=bash
-# Shared by install.sh and appubot-server: where things are, and the steps both of them take. Sourced, never run.
+# Shared by install.sh and botolo: where things are, and the steps both of them take. Sourced, never run.
 # shellcheck disable=SC2034  # used by the scripts that source this file
 
-readonly APP_ROOT=/opt/appubot              # the program: root's, the service can only read it
+readonly APP_ROOT=/opt/botolo              # the program: root's, the service can only read it
 readonly RELEASES="$APP_ROOT/releases"      # one folder per built version
 readonly CURRENT="$APP_ROOT/current"        # link to the version in use
-readonly STATE_ROOT=/var/lib/appubot        # the bots' data
+readonly STATE_ROOT=/var/lib/botolo        # the bots' data
 readonly DATA_DIR="$STATE_ROOT/data"
 readonly BOTS_DIR="$STATE_ROOT/bots"
 readonly OWN_HOME="$STATE_ROOT/home"        # home of the dedicated user
-readonly CONF_ROOT=/etc/appubot
-readonly ENV_FILE="$CONF_ROOT/appubot.env"      # what the service is told; no secrets
+readonly CONF_ROOT=/etc/botolo
+readonly ENV_FILE="$CONF_ROOT/botolo.env"      # what the service is told; no secrets
 readonly INSTALL_CONF="$CONF_ROOT/install.conf" # what these scripts remember
 readonly PRIVATE_DIR="$CONF_ROOT/private"       # the key and the login: the service user's alone
-readonly BACKUP_ROOT=/var/backups/appubot
-readonly SERVICE=appubot.service
+readonly BACKUP_ROOT=/var/backups/botolo
+readonly SERVICE=botolo.service
 readonly UNIT_FILE="/etc/systemd/system/$SERVICE"
-readonly COMMAND_LINK=/usr/local/bin/appubot-server
-readonly DEFAULT_USER=appubot
-readonly BUILD_USER=appubot-build
+readonly COMMAND_LINK=/usr/local/bin/botolo
+readonly DEFAULT_USER=botolo
+readonly BUILD_USER=botolo-build
 readonly CADDY_FILE=/etc/caddy/Caddyfile
 readonly CADDY_DIR=/etc/caddy/conf.d
-readonly CADDY_SITE="$CADDY_DIR/appubot.caddy"
-readonly LOCK_FILE=/run/appubot-admin.lock
+readonly CADDY_SITE="$CADDY_DIR/botolo.caddy"
+readonly LOCK_FILE=/run/botolo-admin.lock
 
 DRY_RUN=no
 DRY_DIR=''
@@ -33,7 +33,7 @@ warn() { printf 'Warning: %s\n' "$*" >&2; }
 die()  { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 is_root() { [[ $EUID -eq 0 ]]; }
-need_root() { is_root || die "this needs root: sudo appubot-server $1"; }
+need_root() { is_root || die "this needs root: sudo botolo $1"; }
 
 # Runs a command, or only shows it in a dry run.
 run() {
@@ -77,7 +77,7 @@ door_port()    { local p; p=$(conf_get "$ENV_FILE" APPUBOT_DOOR_PORT); printf '%
 
 service_user() {
   local u; u=$(conf_get "$INSTALL_CONF" SERVICE_USER)
-  [[ -n $u ]] || die "AppuBot isn't installed here ($INSTALL_CONF is missing)."
+  [[ -n $u ]] || die "Botolo isn't installed here ($INSTALL_CONF is missing)."
   printf '%s' "$u"
 }
 
@@ -104,7 +104,7 @@ run_admin() {
   user=$(service_user)
   home=$(home_of "$user")
   script="$CURRENT/apps/desktop/out/server/admin.js"
-  [[ -f $script ]] || die "$script is missing. Install AppuBot again."
+  [[ -f $script ]] || die "$script is missing. Install Botolo again."
   while IFS= read -r line || [[ -n $line ]]; do
     [[ $line =~ ^([A-Z_][A-Z0-9_]*)= ]] && vars+=("${BASH_REMATCH[1]}=$(conf_get "$ENV_FILE" "${BASH_REMATCH[1]}")")
   done < "$ENV_FILE"
@@ -153,7 +153,7 @@ backup_cleanup() {
   rm -f -- "${BACKUP_PARTS[@]}"
   if [[ $RESTART_AFTER_BACKUP == yes ]]; then
     RESTART_AFTER_BACKUP=no
-    systemctl start "$SERVICE" || warn "AppuBot did not start again: sudo appubot-server logs"
+    systemctl start "$SERVICE" || warn "Botolo did not start again: sudo botolo logs"
   fi
 }
 
@@ -170,8 +170,8 @@ make_backup() {
   free=$(df --output=avail -B1 "$folder" | tail -n 1 | tr -d ' ')
   ((free > need)) || die "not enough free space in $folder for a backup (up to $((need / 1048576)) MB needed). Free some, or use --to with another disk."
 
-  BACKUP_DATA="$folder/appubot-data-$stamp-$label.tar.gz"
-  BACKUP_CONFIG="$folder/appubot-config-$stamp-$label.tar.gz"
+  BACKUP_DATA="$folder/botolo-data-$stamp-$label.tar.gz"
+  BACKUP_CONFIG="$folder/botolo-config-$stamp-$label.tar.gz"
   BACKUP_PARTS=("$BACKUP_DATA.part" "$BACKUP_CONFIG.part")
   trap backup_cleanup EXIT
   if systemctl is-active --quiet "$SERVICE"; then

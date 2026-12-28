@@ -12,6 +12,7 @@ import { pureProtocol } from './scripts/pureProtocol.mjs';
 import { mockPages } from './scripts/mockPages.mjs';
 import { RECOVER, webRecover } from './scripts/webRecover.mjs';
 import { webPreload } from './scripts/webPreload.mjs';
+import { brandPage, brandPlugin } from './scripts/brand.mjs';
 
 const DOOR = (process.env.APPUBOT_DOOR ?? 'http://localhost:7891').replace(/\/+$/, '');
 const mock = process.env.VITE_APPUBOT_MOCK === '1';
@@ -36,7 +37,7 @@ const selfhostPage = (): Plugin => ({
         .replace('<link rel="icon" type="image/svg+xml" href="/app/favicon.svg" />', '<link rel="icon" type="image/png" href="./src/assets/app-icon.png" />')
         .replace('/src/web/entry.ts', '/src/web/selfhostEntry.ts');
       if (page.includes('/app/') || !page.includes('selfhostEntry')) throw new Error('web.html changed: the self-hosted page can’t be made from it');
-      return page;
+      return brandPage(page);
     },
   },
   generateBundle(_o, bundle) {
@@ -65,7 +66,7 @@ const toDoor: ProxyOptions = {
 export default defineConfig({
   root: resolve('src/renderer'),
   base: '/',
-  plugins: [react(), tailwindcss(), pureProtocol(), mockPages(mock), webRecover(), webPreload(['src/renderer/src/main.tsx']), selfhostPage()],
+  plugins: [brandPlugin({ page: true }), react(), tailwindcss(), pureProtocol(), mockPages(mock), webRecover(), webPreload(['src/renderer/src/main.tsx']), selfhostPage()],
   resolve: { alias: { '@': resolve('src/renderer/src') } },
   define: {
     'import.meta.env.VITE_APPUBOT_WEB': JSON.stringify('1'),

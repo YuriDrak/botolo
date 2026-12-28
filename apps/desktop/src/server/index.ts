@@ -25,7 +25,7 @@ declare const __APPUBOT_VERSION__: string;
 
 /** One server per data folder: a second would write over the first one's files. Linux frees the name when the process ends. */
 function lockDataDir(dataDir: string): Promise<Server> {
-  const name = `\0appubot-server-${createHash('sha256').update(dataDir).digest('hex').slice(0, 32)}`;
+  const name = `\0botolo-server-${createHash('sha256').update(dataDir).digest('hex').slice(0, 32)}`;
   return new Promise((resolve, reject) => {
     const s = createServer((c) => c.destroy());
     s.once('error', (e: NodeJS.ErrnoException) => reject(e.code === 'EADDRINUSE' ? new Error(`AppuBot is already running on ${dataDir}`) : e));
@@ -43,7 +43,7 @@ async function main(): Promise<void> {
   mkdirSync(paths.logsDir, { recursive: true });
   const log = fileLogger(paths.logsDir, !!process.env.APPUBOT_DEBUG);
   await lockDataDir(paths.dataDir);
-  if (!existsSync(paths.bridgePath)) throw new Error(`The bots' tools aren't built (${paths.bridgePath}). Run: pnpm -C packages/mcp-bridge build`);
+  if (!existsSync(paths.bridgePath)) throw new Error(`The bots' tools aren't built (${paths.bridgePath}). Run: pnpm build:server`);
 
   const render = createRenderer({ dataDir: paths.dataDir, log: (m) => log.info(m) });
   let stop: (why: string, code?: number) => void = () => undefined;
@@ -95,7 +95,7 @@ async function main(): Promise<void> {
     return;
   }
   log.info(`server: AppuBot ${__APPUBOT_VERSION__} is up: ${publicUrl} (web door on 127.0.0.1:${door.port}, gateway on 127.0.0.1:${core.gateway.port})`);
-  if (!isSetUp(configDir)) log.info('server: the web page has no login yet. Make a setup link with: appubot-server setup');
+  if (!isSetUp(configDir)) log.info('server: the web page has no login yet. Make a setup link with: botolo setup');
 }
 
 main().catch((e: unknown) => { console.error(errMsg(e)); process.exit(1); });

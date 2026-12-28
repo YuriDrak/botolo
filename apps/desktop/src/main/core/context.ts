@@ -204,6 +204,12 @@ export interface CoreDeps {
   imageCodec?: ImageCodec;
   openExternal: (url: string) => Promise<void> | void;
   openTerminal: (command: string) => Promise<void> | void;
+  /**
+   * A server without a screen, used through its own web page: that page's address (`https://bots.example.com`), which
+   * an app's sign-in returns to instead of this computer's loopback; the page opens the sign-in, so nothing is opened
+   * here. Absent: the person's browser is on this computer.
+   */
+  webAddress?: string;
   /** SVG → JPEG bytes at `size`px (the Telegram bot's profile photo; Electron offscreen window; absent in tests). */
   svgToJpeg?: (svg: string, size: number) => Promise<Uint8Array>;
   /** SVG → PNG bytes at `width` × `height` (a chart in a Word file; Electron offscreen window; absent: the chart's numbers as a table). */
@@ -559,5 +565,13 @@ export interface CoreCtx {
 
 /** the files kept in `CorePaths.systemDir` (the core's; the cloud gateway adds its own `cloud*.json`) */
 export const SYSTEM_FILES = ['devices.json', 'connect.json', 'sent-ids.json', 'cloud-state.json', 'cloud-credit.json', 'version-policy.json', 'grants-seen.json'] as const;
+/** Where a sign-in started here comes back to: `path` of the gateway, at the web page's address where there is one. */
+export function signInReturn(ctx: Pick<CoreCtx, 'deps' | 'gateway'>, path: string): string {
+  return `${ctx.deps.webAddress ?? `http://127.0.0.1:${ctx.gateway.port}`}${path}`;
+}
+/** Opens a sign-in's page in the browser of the person at this computer; with a web page, that page opens what it is answered. */
+export async function openSignIn(ctx: Pick<CoreCtx, 'deps'>, url: string): Promise<void> {
+  if (!ctx.deps.webAddress) await ctx.deps.openExternal(url);
+}
 /** where the computer's own state goes: `paths.systemDir`, else the data folder */
 export function systemDirOf(paths: CorePaths): string { return paths.systemDir ?? paths.dataDir; }

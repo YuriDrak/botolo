@@ -13,6 +13,7 @@ import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { join } from 'node:path';
 import { DIRECT_APP_SUFFIX, type AppConnection, type AppToolkit, type MethodParams } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
+import { openSignIn, signInReturn } from '../context';
 import type { JsonFile, StoredApps, StoredDirectApp } from '../store';
 import { errMsg, RpcError } from '../util';
 import { pkce } from './composioConnect';
@@ -169,7 +170,7 @@ export class DirectApps {
 
   /* -------------------------------------------------------------- sign-in */
 
-  private redirectUri(): string { return `http://127.0.0.1:${this.ctx.gateway.port}/apps/signed-in`; }
+  private redirectUri(): string { return signInReturn(this.ctx, '/apps/signed-in'); }
 
   private dropSignIns(slug: string): void {
     for (const [state, s] of this.signIns) if (s.slug === slug) { clearTimeout(s.timer); this.signIns.delete(state); }
@@ -216,7 +217,7 @@ export class DirectApps {
     timer.unref?.();
     this.signIns.set(state, { slug, verifier, at, client, timer });
     const url = this.api.authorizeUrl({ at, client, redirectUri, challenge, state });
-    await Promise.resolve(this.ctx.deps.openExternal(url)).catch((e: unknown) => this.ctx.log.warn('apps: could not open the sign-in page', errMsg(e)));
+    await openSignIn(this.ctx, url).catch((e: unknown) => this.ctx.log.warn('apps: could not open the sign-in page', errMsg(e)));
     this.changed();
     return { redirectUrl: url };
   }

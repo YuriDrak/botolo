@@ -15,6 +15,7 @@ import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MessengerSchema, newId, type ChannelPerson, type FileAttachment, type Messenger, type MessengerKind, type MethodParams, type Part, type QuestionForm, type WhatsappMode, type WorkflowRole } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
+import { openSignIn, signInReturn } from '../context';
 import { resting } from '../memberAccess';
 import type { StoredMessenger } from '../store';
 import { errMsg, RpcError } from '../util';
@@ -277,7 +278,7 @@ export class MessengersService {
   /* ------------------------------------------------- iMessage's sign-in */
 
   /** where the browser comes back to on this computer: the gateway's page */
-  private imessageReturn(): string { return `http://127.0.0.1:${this.ctx.gateway.port}/imessage/signed-in`; }
+  private imessageReturn(): string { return signInReturn(this.ctx, '/imessage/signed-in'); }
 
   /**
    * Starts Photon's sign-in for an iMessage channel. Here it opens in this computer's browser and the gateway's page
@@ -292,8 +293,8 @@ export class MessengersService {
     this.save(p.id, { error: undefined });
     const url = await this.imessage.begin(p.id, p.redirectUri ?? this.imessageReturn());
     if (p.redirectUri !== undefined) return { url };
-    await Promise.resolve(this.ctx.deps.openExternal(url)).catch((e: unknown) => this.ctx.log.warn('imessage: could not open the sign-in page', errMsg(e)));
-    return {};
+    await openSignIn(this.ctx, url).catch((e: unknown) => this.ctx.log.warn('imessage: could not open the sign-in page', errMsg(e)));
+    return this.ctx.deps.webAddress ? { url } : {};
   }
 
   /** The browser came back from Photon: the bot's project is made, and once it has a line it connects. */

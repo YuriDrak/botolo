@@ -20,6 +20,7 @@ import { appOn, appsOn, type AppConnection, type AppsStatus, type Bot, type Meth
 import { appCardState, searchApps } from '@appubot/chat-core';
 import type { AgentContext } from '../auth';
 import type { CoreCtx } from '../context';
+import { openSignIn, signInReturn } from '../context';
 import { publicDoor } from '../mode';
 import type { JsonFile, StoredApps } from '../store';
 import type { StoredComposioAuth } from '../store';
@@ -227,7 +228,7 @@ export class ComposioService {
   /* -------------------------------------------------------------- sign-in */
 
   /** Where the browser comes back to after the sign-in (the gateway's loopback page). */
-  private redirectUri(): string { return `http://127.0.0.1:${this.ctx.gateway.port}/apps/signed-in`; }
+  private redirectUri(): string { return signInReturn(this.ctx, '/apps/signed-in'); }
 
   /**
    * Starts Composio's sign-in. Here, it opens in this computer's browser and the gateway's `/apps/signed-in` page
@@ -240,9 +241,9 @@ export class ComposioService {
     // in (the phone, or the desktop app with its own `appubot://` link) names its own return address, always
     if (deviceUri === undefined && this.ctx.deps.cloud) throw new RpcError('unsupported', t('main.composio.signInElsewhere'));
     const url = await this.beginSignIn(deviceUri ?? this.redirectUri(), deviceUri !== undefined);
-    if (deviceUri === undefined) await Promise.resolve(this.ctx.deps.openExternal(url)).catch((e: unknown) => this.ctx.log.warn('apps: could not open the sign-in page', errMsg(e)));
+    if (deviceUri === undefined) await openSignIn(this.ctx, url).catch((e: unknown) => this.ctx.log.warn('apps: could not open the sign-in page', errMsg(e)));
     this.emit();
-    return deviceUri === undefined ? this.status() : { ...this.status(), url };
+    return deviceUri === undefined && !this.ctx.deps.webAddress ? this.status() : { ...this.status(), url };
   }
 
   /**
@@ -596,7 +597,7 @@ export class ComposioService {
     let stopped = false;
     this.pending.set(slug, { accountId, stop: () => { stopped = true; } });
     this.emit();
-    if (!onCaller) void Promise.resolve(this.ctx.deps.openExternal(redirectUrl)).catch((e: unknown) => this.ctx.log.warn('apps: could not open the sign-in page', errMsg(e)));
+    if (!onCaller) void openSignIn(this.ctx, redirectUrl).catch((e: unknown) => this.ctx.log.warn('apps: could not open the sign-in page', errMsg(e)));
     void (async () => {
       const started = Date.now();
       let outcome: 'active' | 'failed' | 'abandoned' = 'abandoned';

@@ -25,6 +25,7 @@ import {
   newId, type Connector, type ConnectorBots, type ConnectorStatus, type MethodParams, type MethodResult,
 } from '@appubot/protocol';
 import type { CoreCtx } from '../context';
+import { openSignIn, signInReturn } from '../context';
 import { JsonFile } from '../store';
 import { errMsg, notFound, RpcError } from '../util';
 import { pkce } from './composioConnect';
@@ -369,7 +370,7 @@ export class ConnectorsService {
 
   /* ----------------------------------------------------------- the sign-in */
 
-  private redirectUri(): string { return `http://127.0.0.1:${this.ctx.gateway.port}/connectors/signed-in`; }
+  private redirectUri(): string { return signInReturn(this.ctx, '/connectors/signed-in'); }
 
   /** Opens the server's own sign-in page in this computer's browser; it comes back to `/connectors/signed-in`. */
   async signIn(id: string): Promise<{ redirectUrl: string }> {
@@ -397,7 +398,7 @@ export class ConnectorsService {
     timer.unref?.();
     this.signIns.set(state, { id, verifier, at, client, timer });
     const url = this.api.authorizeUrl({ at, client: this.openClient(client), redirectUri, challenge, state });
-    await Promise.resolve(this.ctx.deps.openExternal(url)).catch((e: unknown) => this.ctx.log.warn('connectors: could not open the sign-in page', errMsg(e)));
+    await openSignIn(this.ctx, url).catch((e: unknown) => this.ctx.log.warn('connectors: could not open the sign-in page', errMsg(e)));
     return { redirectUrl: url };
   }
 

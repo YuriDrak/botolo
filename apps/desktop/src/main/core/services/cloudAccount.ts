@@ -40,6 +40,7 @@ import type { Credits, CreditsHistory, SandboxComputers, SandboxPick, SandboxScr
 import { CloudApi, CloudApiError, cloudDirectUrl, directSession, relayFetch, relaySession, sandboxDesktopLink, startPkce, type CloudScope, type RelayTransportCtor } from '@appubot/client';
 import { cloudNoticeTitle, computerOfSlot, hasComputer, computerSlot, extraComputers, firstComputerName, onBrain, ownServers, repairActive, serverOfSlot, serverSlot, teamOfSlot, computerDisplayName } from '@appubot/chat-core';
 import type { CoreCtx } from '../context';
+import { openSignIn } from '../context';
 import { writeFileAtomic } from '../store';
 import { installIdFor } from './installId';
 import { CloudFakeBackend } from './cloudFake';
@@ -777,7 +778,7 @@ export class CloudAccountService {
       const state = pk.state;
       setTimeout(() => { void this.finishSignIn({ code: 'fake', state }).catch((e) => this.ctx.log.warn('cloud fake: sign-in failed', errMsg(e))); }, 1200).unref?.();
     } else {
-      await Promise.resolve(this.ctx.deps.openExternal(pk.url)).catch((e: unknown) => this.ctx.log.warn('cloud: could not open the sign-in page', errMsg(e)));
+      await openSignIn(this.ctx, pk.url).catch((e: unknown) => this.ctx.log.warn('cloud: could not open the sign-in page', errMsg(e)));
     }
     return { url: pk.url, state: pk.state };
   }

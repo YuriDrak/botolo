@@ -72,10 +72,10 @@ export const returnPage = (name: string): string => page(name, 'Finishing sign-i
 
 const SHARED = `'use strict';
 const $ = (id) => document.getElementById(id);
-// a path of this server, never another site's
+// an address of this server, never another site's: whole, since a path alone may start with // once it is resolved
 const next = () => {
   const to = new URLSearchParams(location.search).get('next') || '/';
-  try { const u = new URL(to, location.origin); if (to[0] === '/' && u.origin === location.origin) return u.pathname + u.search + u.hash; } catch { /* the start page */ }
+  try { const u = new URL(to, location.origin); if (to[0] === '/' && u.origin === location.origin) return u.href; } catch { /* the start page */ }
   return '/';
 };
 async function post(path, body) {

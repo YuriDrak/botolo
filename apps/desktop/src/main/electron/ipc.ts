@@ -20,6 +20,7 @@ import { registerChatPictureIpc } from './chatPicture';
 import { registerDirectoryIpc } from './directory';
 import { registerGithubStarIpc } from './githubStar';
 import { registerWindowGlass } from './windowGlass';
+import { relaunchApp } from './relaunch';
 import { registerOwnServerIpc } from './ownServerSetup';
 import { copyBytes } from '../core/services/cloudFiles';
 import { t } from '../core/i18n';
@@ -277,7 +278,7 @@ export function registerIpc(core: Core): void {
   });
   ipcMain.on('appubot:relaunch', () => {
     markQuitting();
-    app.relaunch();
+    relaunchApp();
     app.quit();
   });
 }

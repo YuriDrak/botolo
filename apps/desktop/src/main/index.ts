@@ -46,6 +46,7 @@ import { createMainWindow, isQuitting, mainWindow, markQuitting, onFirstHide, on
 import { traceMark } from './core/startupTrace';
 import { heyAppuFrameImages } from './electron/heyAppuImages';
 import { createHeyAppuDesktop } from './electron/heyAppuDesktop';
+import { relaunchApp } from './electron/relaunch';
 import { readChoice } from './electron/ownServer';
 import { runServerMode } from './electron/serverMode';
 
@@ -284,7 +285,7 @@ async function main(): Promise<void> {
     },
     nativeNotify: (title, body, onClick) => showNotification(title, body, onClick),
     // a restored backup is put in place as AppuBot starts again
-    relaunch: () => { markQuitting(); app.relaunch(); app.quit(); },
+    relaunch: () => { markQuitting(); relaunchApp(); app.quit(); },
     notificationAccess: () => notificationAccess(BUNDLE_ID, log),
     requestNotifications: () => requestNotifications(BUNDLE_ID, log),
     // only the real app registers itself to open at login (never dev builds or test instances)

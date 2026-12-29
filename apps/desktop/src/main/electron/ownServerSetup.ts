@@ -10,6 +10,7 @@ import { attachEditMenu } from './editMenu';
 import { checkServer, hostOf, readChoice, saveChoice, type ServerChoice } from './ownServer';
 import { actionOf, localPageUrl, type LocalPage, type PageAction } from './ownServerPage';
 import { ownText } from './ownServerText';
+import { relaunchApp } from './relaunch';
 import { HIDDEN_ARG } from './systemAccess';
 import { appIconPath, isHeadless, mainWindow, markQuitting, themeBackground } from './window';
 
@@ -30,12 +31,8 @@ export function switchTo(choice: ServerChoice, after = 0): void {
   restarting = true;
   setTimeout(() => {
     markQuitting();
-    app.relaunch({
-      // the person asked for it: in front, even when this run began hidden at login
-      args: process.argv.slice(1).filter((a) => a !== HIDDEN_ARG),
-      // an AppImage's own executable is in a mount that goes with this run
-      ...(process.env.APPIMAGE ? { execPath: process.env.APPIMAGE } : {}),
-    });
+    // the person asked for it: in front, even when this run began hidden at login
+    relaunchApp(process.argv.slice(1).filter((a) => a !== HIDDEN_ARG));
     app.quit();
   }, after);
 }

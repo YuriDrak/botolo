@@ -22,6 +22,9 @@
     "dist": "electron-vite build && electron-builder --mac --dir",
     "dist:win": "electron-vite build && electron-builder --win",
     "dist:linux": "electron-vite build && electron-builder --linux",
+    "build:botolo": "electron-vite build --config electron.vite.botolo.config.ts && node scripts/check-botolo.mjs",
+    "dist:botolo:linux": "node scripts/dist-botolo.mjs linux",
+    "dist:botolo:win": "node scripts/dist-botolo.mjs win",
     "apps-directory": "tsx scripts/composio-directory.mts",
     "apps-unavailable": "tsx scripts/composio-unavailable.mts",
     "bench": "node bench/run.mjs"

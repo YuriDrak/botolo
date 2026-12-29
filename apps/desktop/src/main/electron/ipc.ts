@@ -20,6 +20,7 @@ import { registerChatPictureIpc } from './chatPicture';
 import { registerDirectoryIpc } from './directory';
 import { registerGithubStarIpc } from './githubStar';
 import { registerWindowGlass } from './windowGlass';
+import { registerOwnServerIpc } from './ownServerSetup';
 import { copyBytes } from '../core/services/cloudFiles';
 import { t } from '../core/i18n';
 
@@ -133,6 +134,7 @@ export function registerIpc(core: Core): void {
   keepOutOfBrowser(core.ownerToken);
   registerVoiceBarIpc();
   registerDashboardWindowIpc();
+  registerOwnServerIpc();
   registerSupportChatIpc(core.ctx.log, () => core.services.cloudAccount.supportIdentity());
   ipcMain.handle('appubot:getGateway', () => ({
     url: `http://127.0.0.1:${core.gateway.port}`,

@@ -22,11 +22,28 @@ export interface AnalyticsBridge {
   account?(a: { id: string; group: string } | null): void;
 }
 
+/** What came of looking for the person's own server at an address (main's electron/ownServer.ts). */
+export type OwnServerCheck =
+  | { ok: true; origin: string; name: string }
+  /** `address`: not one that can be used (https only); `unreachable`; `certificate`: its HTTPS isn't trusted; `other`: something answers, but not such a server */
+  | { ok: false; why: 'address' | 'unreachable' | 'certificate' | 'other' };
+
+/** The person's own server in place of this computer's bots: the app then shows that server's page, and starts no bots here. */
+export interface OwnServerBridge {
+  /** the server used last, for the address field */
+  last(): Promise<string | null>;
+  check(address: string): Promise<OwnServerCheck>;
+  /** checks it, keeps it and starts the app again on it; resolves before the restart */
+  use(address: string): Promise<OwnServerCheck>;
+}
+
 /** Shape of `window.appubot` exposed by the preload script. Renderer talks to the gateway over WebSocket like any other client. */
 export interface AppuBotDesktopApi {
   /** Local gateway endpoint for this desktop (loopback) + the owner token. */
   getGateway(): Promise<{ url: string; token: string; deviceId: string }>;
   platform: 'darwin' | 'win32' | 'linux';
+  /** the desktop app only (absent in a browser) */
+  ownServer?: OwnServerBridge;
   version: string;
   openExternal(url: string): Promise<void>;
   /**

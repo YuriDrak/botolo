@@ -4,6 +4,11 @@ import type { AppuBotDesktopApi, GlanceShape } from './api';
 const api: AppuBotDesktopApi = {
   getGateway: () => ipcRenderer.invoke('appubot:getGateway'),
   platform: process.platform as AppuBotDesktopApi['platform'],
+  ownServer: {
+    last: () => ipcRenderer.invoke('appubot:ownServerLast'),
+    check: (address) => ipcRenderer.invoke('appubot:ownServerCheck', address),
+    use: (address) => ipcRenderer.invoke('appubot:ownServerUse', address),
+  },
   version: process.env.APPUBOT_VERSION ?? '0.1.0',
   openExternal: (url) => ipcRenderer.invoke('appubot:openExternal', url),
   authRelay: (req) => ipcRenderer.invoke('appubot:authRelay', req),

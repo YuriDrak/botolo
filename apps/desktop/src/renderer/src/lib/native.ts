@@ -1,4 +1,5 @@
 import type { AppuBotDesktopApi } from '../../../preload/api';
+import { mockOwnServer } from '../dev/mockOwnServer';
 
 /** the browser preview's microphone: not asked until a Request (onboarding's Permissions step shows both) */
 let previewMic: 'granted' | 'not-asked' = 'not-asked';
@@ -92,6 +93,8 @@ const fallback: AppuBotDesktopApi = {
   onAppsSignedIn: () => () => undefined,
   onImessageSignedIn: () => () => undefined,
   endVoiceBar: () => undefined,
+  // the dev mock's (`?ownserver=ok`); none otherwise, as in a browser
+  ...(import.meta.env.VITE_APPUBOT_MOCK === '1' && typeof window !== 'undefined' ? { ownServer: mockOwnServer(window.location.search) } : {}),
 };
 
 /** Access the Electron preload API (or a harmless fallback). */

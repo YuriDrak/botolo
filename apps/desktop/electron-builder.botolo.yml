@@ -1,0 +1,121 @@
+# Botolo's desktop packages: Linux (deb, AppImage) and Windows (installer), x64. AppuBot's own are electron-builder.yml's;
+# this one names every setting again, so nothing of theirs (name, icon, app ID, `appubot://`, updates) comes along.
+# scripts/dist-botolo.mjs runs it, with the version in deploy/selfhost/VERSION:
+#   pnpm dist:botolo:linux      pnpm dist:botolo:win
+appId: io.github.yuridrak.botolo.desktop
+productName: Botolo
+copyright: Copyright 2026 the Botolo authors. Based on AppuBot, Copyright 2026 Sarthak Gupta.
+# what the packaged package.json says in place of AppuBot's: the app's name (its settings folder), its version
+# (app.getVersion), and the .desktop file its windows belong to
+extraMetadata:
+  name: botolo
+  productName: Botolo
+  desktopName: botolo.desktop
+  description: Your bots, on your own server or this computer.
+  homepage: https://github.com/YuriDrak/botolo
+  author:
+    name: YuriDrak
+    email: 360733475+YuriDrak@users.noreply.github.com
+directories:
+  # (never `resources`: electron-builder takes icons and installer pictures it finds there by name)
+  buildResources: ../../brand/desktop
+  output: release-botolo
+# null, not left out: with nothing here electron-builder would look for a repository, and write app-update.yml
+publish: null
+npmRebuild: false
+toolsets:
+  # its runtime carries its own FUSE: the old one's AppImages need libfuse2, which newer systems don't install
+  appimage: "1.0.3"
+# stops on a package that still carries AppuBot's name, ID, icon or update file
+afterPack: ./scripts/check-botolo.mjs
+extraResources:
+  # the bots' tools, with Botolo's name (scripts/brandDesktop.mjs)
+  - from: out-botolo/bridge
+    to: bridge
+  - from: out-botolo/THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
+  - from: ../../LICENSE
+    to: LICENSE.txt
+  - from: ../../NOTICE
+    to: NOTICE.txt
+  - from: ../../CHANGES.md
+    to: CHANGES.md
+  # the window and tray icon (electron/window.ts appIconPath)
+  - from: ../../brand/icon.png
+    to: icon.png
+# (these go by where a file comes from, not where it ends up)
+asarUnpack:
+  - "**/node_modules/@trycua/**"
+  - "**/node_modules/@ubjs/**"
+  - "**/node_modules/@anthropic-ai/**"
+  - "**/node_modules/@openai/**"
+  - "**/node_modules/@agentclientprotocol/**"
+  - "**/node_modules/uiohook-napi/**"
+  - "**/node_modules/@duckdb/**"
+  - "**/node_modules/sherpa-onnx-*/**"
+  - "**/node_modules/opusscript/**"
+  - "out-botolo/main/voiceHost.js"
+  - "out-botolo/main/memoryWorker.js"
+  - "out-botolo/main/ort-wasm-simd-threaded.wasm"
+  - "out-botolo/main/chunks/**"
+linux:
+  icon: ../../brand/desktop/icons
+  category: Utility
+  executableName: botolo
+  syncDesktopName: true
+  target:
+    - { target: deb, arch: x64 }
+    - { target: AppImage, arch: x64 }
+  synopsis: Your bots, on your own server or this computer.
+  maintainer: YuriDrak <360733475+YuriDrak@users.noreply.github.com>
+  # the build in `out-botolo` is the app's `out`, where its code looks for itself
+  files:
+    - package.json
+    - { from: out-botolo, to: out, filter: ["main/**", "preload/**", "renderer/**", "!**/*.map"] }
+    - "!**/*.map"
+    - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*{,/**}"
+    - "!**/node_modules/@openai/codex{,/**}"
+    - "!**/node_modules/@openai/codex-*{,/**}"
+    - "!**/node_modules/uiohook-napi/{libuiohook,src}/**"
+    - "!**/node_modules/uiohook-napi/binding.gyp"
+    - "!**/node_modules/uiohook-napi/prebuilds/{darwin,win32}-*{,/**}"
+    - "!**/node_modules/uiohook-napi/prebuilds/linux-{arm64,loong64}{,/**}"
+    - "!**/node_modules/sherpa-onnx-{darwin,win}-*{,/**}"
+deb:
+  packageName: botolo
+  artifactName: botolo_${arch}.${ext}
+  depends: [libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0, libxt6, libxrandr2]
+appImage:
+  artifactName: Botolo-${arch}.${ext}
+win:
+  icon: ../../brand/desktop/icon.ico
+  target:
+    - { target: nsis, arch: x64 }
+  files:
+    - package.json
+    - { from: out-botolo, to: out, filter: ["main/**", "preload/**", "renderer/**", "!**/*.map"] }
+    # Windows' own builds of what pnpm installs for this computer only (scripts/botolo-win-modules.mjs)
+    - { from: .botolo-win/node_modules, to: node_modules }
+    - "!**/*.map"
+    - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*{,/**}"
+    - "!**/node_modules/@openai/codex{,/**}"
+    - "!**/node_modules/@openai/codex-*{,/**}"
+    - "!**/node_modules/uiohook-napi/{libuiohook,src}/**"
+    - "!**/node_modules/uiohook-napi/binding.gyp"
+    - "!**/node_modules/uiohook-napi/prebuilds/{darwin,linux}-*{,/**}"
+    - "!**/node_modules/uiohook-napi/prebuilds/win32-arm64{,/**}"
+    - "!**/node_modules/sherpa-onnx-{darwin,linux}-*{,/**}"
+    - "!**/node_modules/@duckdb/node-bindings-{darwin,linux}-*{,/**}"
+    - "!**/node_modules/@trycua/cua-driver-{darwin,linux}-*{,/**}"
+    - "!**/node_modules/@ubjs/node-{darwin,linux}-*{,/**}"
+nsis:
+  artifactName: Botolo-Setup-${arch}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: Botolo
+  installerSidebar: ../../brand/desktop/installerSidebar.bmp
+  uninstallerSidebar: ../../brand/desktop/installerSidebar.bmp
+  installerHeader: ../../brand/desktop/installerHeader.bmp
+  installerIcon: ../../brand/desktop/icon.ico
+  uninstallerIcon: ../../brand/desktop/icon.ico

@@ -19,7 +19,8 @@ const links = (): { title: string; links: { label: string; url: string }[] }[] =
   { title: t('prefs.about.website'), links: [{ label: 'appu.bot', url: SITE_URL }] },
   { title: t('prefs.about.x'), links: [{ label: X_HANDLE, url: X_URL }, { label: FOUNDER_X_HANDLE, url: FOUNDER_X_URL }] },
   ...(TELEGRAM_GROUP_URL ? [{ title: t('prefs.about.telegram'), links: [{ label: TELEGRAM_GROUP_HANDLE, url: TELEGRAM_GROUP_URL }] }] : []),
-  { title: t('prefs.about.email'), links: [{ label: 'sarthak@appubot.com', url: 'mailto:sarthak@appubot.com' }] },
+  // (Botolo isn't theirs to help with)
+  ...(IS_SELFHOST || import.meta.env.VITE_BOTOLO === '1' ? [] : [{ title: t('prefs.about.email'), links: [{ label: 'sarthak@appubot.com', url: 'mailto:sarthak@appubot.com' }] }]),
 ];
 
 /** the line under the version: where AppuBot's own update stands */

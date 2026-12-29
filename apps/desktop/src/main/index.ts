@@ -46,6 +46,8 @@ import { createMainWindow, isQuitting, mainWindow, markQuitting, onFirstHide, on
 import { traceMark } from './core/startupTrace';
 import { heyAppuFrameImages } from './electron/heyAppuImages';
 import { createHeyAppuDesktop } from './electron/heyAppuDesktop';
+import { readChoice } from './electron/ownServer';
+import { runServerMode } from './electron/serverMode';
 
 traceMark('main:module');
 
@@ -192,6 +194,12 @@ const jpegCodec: ImageCodec = {
 };
 
 async function main(): Promise<void> {
+  // the person's own server in place of this computer's bots: its page in the window, and nothing below starts
+  const { use, last: server } = readChoice(app.getPath('userData'));
+  if (use === 'server' && server) {
+    const { dataDir, logsDir } = resolvePaths();
+    return runServerMode({ origin: server, dataDir, logsDir, ...(app.isPackaged && powerAllowed() ? { loginItem: loginItem(BUNDLE_ID) } : {}) });
+  }
   // Cua's driver (computer use) takes ~0.1s to load: it loads while Electron gets ready (a failure surfaces, and is
   // logged, where ComputerService starts it)
   if (computerUseSupported(process.platform)) importCua('').catch(() => undefined);

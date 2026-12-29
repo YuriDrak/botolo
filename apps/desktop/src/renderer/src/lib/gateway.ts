@@ -109,6 +109,8 @@ export function initGateway(): Promise<GatewayLike> {
       });
       // a server's own page: a socket turned away may be this browser signed out of it
       if (import.meta.env.VITE_APPUBOT_SELFHOST === '1') (await import('../web/doorState')).watchDoor(client);
+      // and its notices are the page's to show while nobody is looking at it
+      if (import.meta.env.VITE_APPUBOT_SELFHOST === '1') (await import('../web/selfhostNotify')).watchNotices(client);
     }
     return client;
   })();

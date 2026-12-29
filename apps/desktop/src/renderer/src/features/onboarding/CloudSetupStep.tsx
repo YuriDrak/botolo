@@ -36,7 +36,7 @@ interface Screen { mark: ReactNode; title: string; body?: ReactNode; note?: stri
  * `cloudAccount.updated`, plus a read every few seconds while it waits), with the way to open the browser's page
  * again and, always, the way on with this computer instead.
  */
-export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, onOpen, onPlans, onOwn, onBack }: {
+export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, onOpen, onPlans, onOwn, onServer, onBack }: {
   stage: CloudStage;
   /** the plan picked on the screen before (none after a relaunch, or for someone who came to sign in) */
   pick: PlanPick | null;
@@ -47,6 +47,8 @@ export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, on
   onOpen: (team?: string) => void;
   onPlans: () => void;
   onOwn: () => void;
+  /** the app can show the person's own server instead: a quiet link while there is no cloud computer to open */
+  onServer?: () => void;
   onBack: () => void;
 }) {
   const t = useT();
@@ -162,6 +164,11 @@ export function CloudSetupStep({ stage, pick, trialDays, trialPrice, opening, on
       {screen.quiet ? (
         <button type="button" onClick={onOwn} className="ab-pill squircle no-drag mx-auto mt-3 block rounded-control-sm px-3 py-1.5 text-ui text-muted hover:text-fg focus-visible:outline-none">
           {own}
+        </button>
+      ) : null}
+      {onServer && stage.kind !== 'ready' && stage.kind !== 'making' ? (
+        <button type="button" onClick={onServer} className="ab-pill squircle no-drag mx-auto mt-3 block rounded-control-sm px-3 py-1.5 text-copy font-medium text-fg-2 hover:bg-surface-2 hover:text-fg focus-visible:outline-none">
+          {t('onboarding.server.use')}
         </button>
       ) : null}
     </StepShell>

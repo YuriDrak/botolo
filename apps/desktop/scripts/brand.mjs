@@ -3,11 +3,13 @@
 // compile. "AppuBot" stays where it is true: their account, AppuBot Connect, their cloud and their phone app.
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const NAME = 'Botolo';
 /** the first bot, "Appu" in the source */
 export const BOT = 'Bolo';
-const ROOT = resolve(import.meta.dirname, '../../..');
+// (import.meta.url, not .dirname: electron-vite bundles its config and puts back only that one)
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ICON = join(ROOT, 'brand/icon.svg');
 
 const THEIRS = /AppuBot(?:’s)? (?:account|Connect|Cloud|AI\b|computer|apps?\b|for (?:iPhone|Android|mobile))|\bin to AppuBot|AppuBot on your phone|AppuBot closed there|Launch Gift|Google Play|App Store/;
@@ -19,23 +21,29 @@ export const brand = (s) => s
 /** the same for code: a text that means AppuBot's own service keeps it */
 const brandCode = (s) => s.split('\n').map((l) => (THEIRS.test(l) ? l : brand(l))).join('\n');
 
-const LINE = /^(\s*'([^']+)':\s*)(.*)$/;
+const LINE = /^(\s*['"]([^'"]+)['"]:\s*)(.*)$/;
+/** a text about the window's own gateway, or the app where this one runs: Botolo's, whatever THEIRS says */
+const ours = (key, text) => (/^nav\.conn\./.test(key) && !text.includes('AppuBot computer')) || key === 'shared.messageInfo.computer.note' || key.startsWith('onboarding.heard.')
+  || /AppuBot app on (?:\{yourMachine\}|that computer|your computer)/.test(text);
+
 /** One language of the app's texts: which ones keep the name is decided on the English one, for all of them. */
 function brandTexts(code, file) {
-  const theirs = new Set();
+  const theirs = new Set(), all = new Set();
   for (const l of readFileSync(join(dirname(file), 'en.ts'), 'utf8').split('\n')) {
     const m = LINE.exec(l);
-    if (m && !m[2].startsWith('nav.conn.') && THEIRS.test(m[3])) theirs.add(m[2]);
+    if (m && ours(m[2], m[3])) all.add(m[2]);
+    else if (m && THEIRS.test(m[3])) theirs.add(m[2]);
   }
   return code.split('\n').map((l) => {
     const m = LINE.exec(l);
+    if (m && all.has(m[2])) return m[1] + m[3].replace(/(?<![\w/@.])AppuBot(?=[a-ząęćłńóśźżğışçöü]{1,4}\b)/g, 'Botol').replace(/(?<![\w/@.])AppuBot(?![\w/]|\.\w)/g, NAME);
     // (languages that end words: "AppuBota", "AppuBotu")
-    return !m || theirs.has(m[2]) ? l : m[1] + brand(m[3].replace(/(?<![\w/@.])AppuBot(?=[a-ząęćłńóśźżğışçöü]{1,4}\b)/g, 'Botol').replace(/(?<![\w/@.])AppuBot(?=’|')/g, NAME));
+    return !m || theirs.has(m[2]) ? l : m[1] + brand(m[3].replace(/(?<![\w/@.])AppuBot(?=[a-ząęćłńóśźżğışçöü]{1,4}\b)/g, 'Botol').replace(/(?<![\w/@.])AppuBot(?=’|'|")/g, NAME));
   }).join('\n');
 }
 
-const swap = (code, id, from, to) => {
-  if (!code.includes(from)) throw new Error(`${id} changed: Botolo's face can't be put in (${from})`);
+export const swap = (code, id, from, to) => {
+  if (!code.includes(from)) throw new Error(`${id} changed: Botolo's own can't be put in (${from})`);
   return code.replace(from, () => to);
 };
 
@@ -67,8 +75,31 @@ export function botBoxPath(`);
     code = swap(code, name, "+ eyes + rings", "+ eyes + '<path class=\"ab-bot-nose\" d=\"' + botDogNose(view) + '\" fill=\"' + attr(look.eye) + '\"/>' + rings");
     return swap(code, name, '  return {\n    eyes:', "  return {\n    nose: root.querySelector('.ab-bot-nose'),\n    eyes:");
   }
+  // what stands there while the window starts: the icon, in place of the original's drawn face
+  if (name === 'Connection.tsx') return swap(code, name, '<div className="splash-appu-eyes"><span className="splash-appu-eye" /><span className="splash-appu-eye" /></div>', '<Logo size={64} />');
+  // AppuBot AI's mark is their icon: that agent gets its initials, as any without a mark does
+  if (name === 'providers.ts' && file.includes('/chat-core/')) return swap(code, name, 'if (id === CLOUD_AI_ID) return APPUBOT;', 'if (id === CLOUD_AI_ID) return undefined;');
+  // What's new: its pictures and film show the original's icon; the drawn stand-ins, with Botolo's, take their place
+  if (name === 'headerArt.ts') return swap(code, name, "import.meta.glob<string>('./headers/*.webp', { eager: true, query: '?url', import: 'default' })", '{}').replace('const FILES =', 'const FILES: Record<string, string> =');
+  if (name === 'WhatsNew.tsx') return swap(code, name, "import rebrandFilm from './media/rebrand.mp4';", "const rebrandFilm = '';");
+  if (name === 'EmptyPage.tsx') return swap(code, name, '{[8.4, 15.6].map((x) => <ellipse key={x} cx={x} cy="11" rx="1.7" ry="2.5" fill="var(--empty-eye, #fff)" />)}',
+    '{[8.4, 15.6].map((x) => <circle key={x} cx={x} cy="10" r="1.6" fill="var(--empty-eye, #fff)" />)}<ellipse cx="12" cy="14.6" rx="2.2" ry="1.6" fill="var(--empty-eye, #fff)" />');
   return code;
 }
+
+/** What the window says when its gateway is gone (the rest of that package is the wire's). */
+const brandClient = (code, file) => (basename(file) !== 'gatewayClient.ts' ? null
+  : [["'Disconnected from AppuBot'", `'Disconnected from ${NAME}'`], ["'Not connected to AppuBot'", `'Not connected to ${NAME}'`], ["'AppuBot on the computer is", `'${NAME} on the computer is`], ['too old for AppuBot on', `too old for ${NAME} on`]]
+    .reduce((c, [from, to]) => swap(c, 'gatewayClient.ts', from, to).replaceAll(from, to), code));
+
+/** splash.css: the same little hop, without the drawn tile and eyes */
+const SPLASH = `.splash-appu { width: var(--s); height: var(--s); animation: splash-hop 2.4s cubic-bezier(.37, 0, .63, 1) infinite; transform-origin: 50% 100%; }
+@keyframes splash-hop {
+  0%, 42%, 74%, 100% { transform: translateY(0); }
+  58% { transform: translateY(-14%); }
+}
+@media (prefers-reduced-motion: reduce) { .splash-appu { animation: none; } }
+`;
 
 const LOGO = `import { cn } from './cn';
 import icon from ${JSON.stringify(ICON + '?url&no-inline')};
@@ -99,11 +130,15 @@ export function brandPlugin({ page = false } = {}) {
     enforce: 'pre',
     transform(code, id) {
       const file = id.split('?')[0];
-      if (!file.startsWith(ROOT) || file.includes('/node_modules/') || !/\.tsx?$/.test(file)) return null;
+      if (!file.startsWith(ROOT) || file.includes('/node_modules/')) return null;
+      if (/\/components\/layout\/splash\.css$/.test(file)) return SPLASH;
+      if (/\/chat-core\/src\/credits\.json$/.test(file)) return brand(code);
+      if (!/\.tsx?$/.test(file)) return null;
       if (/\/components\/ui\/Logo\.tsx$/.test(file)) return LOGO;
       if (/\/i18n\/areas\/[^/]+\/[\w-]+\.ts$/.test(file)) return brandTexts(code, file);
       // what goes over the wire to AppuBot's own service and phone app stays as it is
-      if (/\/packages\/(?:protocol|client)\//.test(file)) return null;
+      if (/\/packages\/protocol\//.test(file)) return null;
+      if (/\/packages\/client\//.test(file)) return brandClient(code, file);
       return brandCode(brandFace(code, file));
     },
     generateBundle(_o, bundle) {

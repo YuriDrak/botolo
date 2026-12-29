@@ -8,6 +8,8 @@ import { Menu, app, shell, type MenuItemConstructorOptions } from 'electron';
 import { t } from '@appubot/chat-core';
 import { resetZoom, showMainWindow } from './window';
 import { openSupportChat } from './supportChat';
+import { openOwnServerWindow } from './ownServerSetup';
+import { ownText } from './ownServerText';
 
 /**
  * No Reload in the app: Cmd/Ctrl+R reloaded the window like a web page (the chat blinked away and came back), which no
@@ -38,11 +40,14 @@ const helpMenu = (): MenuItemConstructorOptions => ({
 });
 
 export function installAppMenu(quit: () => void): void {
+  const ownServer: MenuItemConstructorOptions = { label: ownText('useServer'), click: () => openOwnServerWindow() };
   const template: MenuItemConstructorOptions[] = process.platform === 'darwin' ? [
     {
       label: app.getName(),
       submenu: [
         { role: 'about' },
+        { type: 'separator' },
+        ownServer,
         { type: 'separator' },
         { role: 'services' },
         { type: 'separator' },
@@ -68,7 +73,7 @@ export function installAppMenu(quit: () => void): void {
     },
     helpMenu(),
   ] : [
-    { label: t('menu.file'), submenu: [{ label: t('menu.quit', { app: app.getName() }), accelerator: 'Ctrl+Q', click: quit }] },
+    { label: t('menu.file'), submenu: [ownServer, { type: 'separator' }, { label: t('menu.quit', { app: app.getName() }), accelerator: 'Ctrl+Q', click: quit }] },
     { role: 'editMenu' },
     viewMenu(),
     { role: 'windowMenu' },

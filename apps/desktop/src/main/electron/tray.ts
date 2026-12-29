@@ -16,8 +16,10 @@ import { drawGlyph } from './trayGlyph';
 import { appIconPath, mainWindow, showMainWindow } from './window';
 import { closeVoiceBar, onVoiceBarChange, openVoiceBar, voiceBarBot } from './voiceBar';
 import { openSupportChat } from './supportChat';
+import { openOwnServerWindow } from './ownServerSetup';
+import { ownText } from './ownServerText';
 
-function trayIcon(): NativeImage {
+export function trayIcon(): NativeImage {
   if (process.platform !== 'darwin') {
     const icon = nativeImage.createFromPath(appIconPath());
     if (!icon.isEmpty()) {
@@ -135,6 +137,7 @@ export function createTray(core: Core, quit: () => void): Tray {
       { label: t('tray.open'), accelerator: 'CommandOrControl+O', registerAccelerator: false, click: () => showMainWindow() },
       ...(quick.length ? [{ label: t('tray.quickSettings'), submenu: quick }] : []),
       { label: t('tray.settings'), accelerator: 'CommandOrControl+,', registerAccelerator: false, click: () => go({ to: 'settings' }) },
+      { label: ownText('useServer'), click: () => openOwnServerWindow() },
       { type: 'separator' },
       { label: t('tray.about', { app: app.getName() }), click: () => go({ to: 'settings', id: 'about' }) },
       {

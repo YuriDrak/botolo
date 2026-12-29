@@ -4,6 +4,7 @@ import { cloudCacheKey, trialDaysOf, trialPriceOf } from '@appubot/chat-core';
 import { call } from '../../lib/actions';
 import { activeComputer, localGateway } from '../../lib/gateway';
 import { machineParams, t, useT } from '../../lib/i18n';
+import { native } from '../../lib/native';
 import { COMPUTER_USE, IS_SELFHOST } from '../../lib/platform';
 import { getState, setState } from '../../lib/store';
 import { signInToCloud, useCloud } from '../cloud/cloudAccount';
@@ -23,6 +24,7 @@ import { track } from '../../lib/analytics';
 import { PairStep } from './PairStep';
 import { PermissionsStep } from './PermissionsStep';
 import { PlansStep, type PlanPick } from './PlansStep';
+import { ServerStep } from './ServerStep';
 import { cloudOffered, cloudStage, knownStep, pathOf, stepsFor, type OnboardingStep } from './setupFlow';
 import { TourStep } from './TourStep';
 import { StepContext } from './ui';
@@ -33,7 +35,7 @@ import { EASE_OUT } from '../../lib/motion';
 export type { OnboardingStep };
 
 /** every step in one order, for which way a move slides */
-const ORDER: readonly OnboardingStep[] = ['welcome', 'tour', 'demo', 'heard', 'computer', 'plans', 'cloud', 'agents', 'permissions', 'pair', 'follow', 'done'];
+const ORDER: readonly OnboardingStep[] = ['welcome', 'tour', 'demo', 'heard', 'computer', 'server', 'plans', 'cloud', 'agents', 'permissions', 'pair', 'follow', 'done'];
 
 /**
  * Where setup was: granting Screen Recording makes macOS offer to reopen AppuBot, and a checkout in the browser may
@@ -73,14 +75,16 @@ export function Onboarding() {
   // the account's cloud brain: its free week over shows the plans in place of trying it
   const brainEnded = useBrainOffer()?.kind === 'ended';
   const stage = cloudStage(view, Date.now(), { freeEnded: brainEnded });
-  const [step, setStep] = useState<OnboardingStep>(() => knownStep(savedStep(), { offer: !IS_SELFHOST, permissions: COMPUTER_USE }));
+  // the desktop app can show the person's own server instead (nothing of it in a browser)
+  const server = !!native().ownServer;
+  const [step, setStep] = useState<OnboardingStep>(() => knownStep(savedStep(), { offer: !IS_SELFHOST, server, permissions: COMPUTER_USE }));
   const [dir, setDir] = useState(1);
   const [finishing, setFinishing] = useState(false);
   const [opening, setOpening] = useState(false);
   const [pick, setPick] = useState<PlanPick | null>(PREVIEW_PICK);
   // the step on screen stays in the list, so the account arriving never pulls it away
-  const offer = cloudOffered(supported, view) || step === 'computer' || pathOf(step) === 'cloud';
-  const steps = useMemo(() => stepsFor(pathOf(step), { offer, permissions: COMPUTER_USE }), [step, offer]);
+  const offer = cloudOffered(supported, view) || (step === 'computer' && !server) || pathOf(step) === 'cloud';
+  const steps = useMemo(() => stepsFor(pathOf(step), { offer, server, permissions: COMPUTER_USE }), [step, offer, server]);
   // a new install starts on this version's notes: only later updates are announced
   useEffect(markWhatsNewSeen, []);
   useEffect(() => { try { localStorage.setItem(STEP_KEY, step); } catch { /* no storage */ } }, [step]);
@@ -99,6 +103,7 @@ export function Onboarding() {
   const completed = () => track('onboarding_completed', { agent: analyticsAgent(getState().settings?.defaultProviderId), skipped_steps: skipped.size });
   /** the first step of setting this computer up */
   const own = () => goTo('agents');
+  const ownServer = server ? () => goTo('server') : undefined;
   /** onto the cloud path: straight to the computer when there is one (or one on its way), else the plans */
   const cloud = () => goTo(stage.kind === 'ready' || stage.kind === 'making' || stage.kind === 'held' ? 'cloud' : 'plans');
 
@@ -151,16 +156,18 @@ export function Onboarding() {
           {step === 'computer' ? (
             <ComputerStep
               stage={stage} price={cloudPriceLine(cheapest, trialDays, trialPrice)} offered={offer}
-              onCloud={cloud} onOwn={own} onBack={back}
+              onCloud={cloud} onOwn={own} onServer={ownServer} onBack={back}
               onHave={stage.kind === 'sign-in' ? signIn : undefined}
             />
           ) : null}
+          {/* someone who comes back to this computer later is asked again where the bots work */}
+          {step === 'server' ? <ServerStep onUsed={() => { try { localStorage.setItem(STEP_KEY, 'computer'); } catch { /* no storage */ } }} onBack={back} /> : null}
           {step === 'plans' ? <PlansStep stage={stage} onPicked={(p) => { setPick(p); goTo('cloud'); }} onOwn={own} onBack={back} /> : null}
           {step === 'cloud' ? (
             <CloudSetupStep
               // the picked plan's own trial: none on a plan without one (Ultra)
               stage={stage} pick={pick} trialDays={pick ? trialDaysOf(view?.catalog, view?.signedIn ? (view.account ?? {}) : null, pick.plan) : trialDays} trialPrice={trialPrice} opening={opening}
-              onOpen={(team) => void openCloud(team)} onPlans={() => goTo('plans')} onOwn={own}
+              onOpen={(team) => void openCloud(team)} onPlans={() => goTo('plans')} onOwn={own} onServer={ownServer}
               // back to the plans a plan was picked on; anything else was reached from the choice (a computer that is
               // there already, "I already have one")
               onBack={() => goTo(pick && (stage.kind === 'sign-in' || stage.kind === 'plans' || stage.kind === 'loading') ? 'plans' : 'computer')}

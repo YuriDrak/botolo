@@ -8,6 +8,9 @@ import { ACCOUNT_YOU_TITLE, settingAnchorId } from '../settings/nav';
 import { signInToCloud, useCloud } from './cloudAccount';
 import { PasteSignIn } from './PasteSignIn';
 
+/** the browser can't hand the sign-in back: a server's page, and Botolo's app, which doesn't answer `appubot://` links */
+const PASTES = IS_SELFHOST || import.meta.env.VITE_BOTOLO === '1';
+
 /** The row's search anchor (Settings › Account while signed out). */
 const ANCHOR = settingAnchorId(ACCOUNT_YOU_TITLE);
 
@@ -38,10 +41,10 @@ export function CloudSignIn({ className, description }: { className?: string; de
         <h3 className={SETTINGS_ROW_TITLE}>{waiting ? t('cloud.signIn.waiting') : t('cloud.signIn.title')}</h3>
         <p className={SETTINGS_ROW_DESCRIPTION}>
           {waiting
-            ? IS_SELFHOST ? t('cloud.signIn.paste', { start: CLOUD_SIGNED_IN_LINK }) : t('cloud.signIn.waiting.desc')
+            ? PASTES ? t('cloud.signIn.paste', { start: CLOUD_SIGNED_IN_LINK }) : t('cloud.signIn.waiting.desc')
             : description ?? t('cloud.signIn.desc')}
         </p>
-        {waiting && IS_SELFHOST ? <div className="pt-2"><PasteSignIn /></div> : null}
+        {waiting && PASTES ? <div className="pt-2"><PasteSignIn /></div> : null}
         {error && !waiting ? <p className="selectable text-note text-danger">{error}</p> : null}
       </div>
       <Button

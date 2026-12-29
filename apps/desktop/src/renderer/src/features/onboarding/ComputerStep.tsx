@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { plansGiveCredits } from '@appubot/chat-core';
-import { ChevronRight, Cloud, Laptop, type IconComponent } from '../../components/ui/icons';
+import { ChevronRight, Cloud, Laptop, Server, type IconComponent } from '../../components/ui/icons';
 import { Icon } from '../../components/ui';
 import { machineParams, t, useT } from '../../lib/i18n';
 import { useCloud } from '../cloud/cloudAccount';
@@ -8,7 +8,7 @@ import { BotCrew } from './art';
 import { freeTag } from './offer';
 import type { CloudStage } from './setupFlow';
 import { StepShell } from './StepShell';
-import { rise } from './ui';
+import { QuietButton, rise } from './ui';
 
 function Choice({ icon, title, tag, price, line, onClick, delay }: {
   icon: IconComponent; title: string; tag?: string; price?: string; line: string; onClick: () => void; delay: number;
@@ -46,9 +46,10 @@ function cloudCard(stage: CloudStage, price: string): { title: string; price?: s
 /**
  * Where the bots work: both ways, the cloud computer first with its exact price ("3 days for $1, then from $19/mo":
  * offer.ts), then this computer, tagged Free. The cloud computer opens the plans; this computer goes on to the AI its
- * bots run on. Someone signed out who has an account signs in from the quiet link under them.
+ * bots run on. In the desktop app (`onServer`) the person's own server comes first and this computer second, with the
+ * cloud computer a quiet link under them. Someone signed out who has an account signs in from the quiet link under them.
  */
-export function ComputerStep({ stage, price, offered, onCloud, onOwn, onHave, onBack }: {
+export function ComputerStep({ stage, price, offered, onCloud, onOwn, onServer, onHave, onBack }: {
   stage: CloudStage;
   /** the cloud computer's price line */
   price: string;
@@ -56,6 +57,8 @@ export function ComputerStep({ stage, price, offered, onCloud, onOwn, onHave, on
   offered: boolean;
   onCloud: () => void;
   onOwn: () => void;
+  /** the app can show the person's own server instead */
+  onServer?: () => void;
   /** signed out: sign in to find the computer they have */
   onHave?: () => void;
   onBack: () => void;
@@ -68,16 +71,22 @@ export function ComputerStep({ stage, price, offered, onCloud, onOwn, onHave, on
   return (
     <StepShell
       hero={<BotCrew scale={1.1} />}
-      title={t(credits ? 'onboarding.computer.titleCredits' : 'onboarding.computer.title')}
-      body={t(credits ? 'onboarding.computer.bodyCredits' : 'onboarding.computer.body')}
+      title={t(credits || onServer ? 'onboarding.computer.titleCredits' : 'onboarding.computer.title')}
+      body={t(onServer ? 'onboarding.computer.bodyServer' : credits ? 'onboarding.computer.bodyCredits' : 'onboarding.computer.body')}
       width="lg"
       onBack={onBack}
       secondary={onHave ? { title: t('onboarding.computer.haveAccount'), onClick: onHave } : undefined}
     >
-      <div className={offered ? 'mx-auto grid max-w-[820px] grid-cols-1 gap-3 min-[900px]:grid-cols-2' : 'mx-auto max-w-[420px]'}>
-        {offered ? <Choice icon={Cloud} title={cloud.title} price={cloud.price} line={cloud.line} onClick={onCloud} delay={0.14} /> : null}
-        <Choice icon={Laptop} title={own.title} tag={freeTag()} line={own.line} onClick={onOwn} delay={offered ? 0.2 : 0.14} />
+      <div className={offered || onServer ? 'mx-auto grid max-w-[820px] grid-cols-1 gap-3 min-[900px]:grid-cols-2' : 'mx-auto max-w-[420px]'}>
+        {onServer ? <Choice icon={Server} title={t('onboarding.computer.server')} line={t('onboarding.computer.serverLine')} onClick={onServer} delay={0.14} /> : null}
+        {offered && !onServer ? <Choice icon={Cloud} title={cloud.title} price={cloud.price} line={cloud.line} onClick={onCloud} delay={0.14} /> : null}
+        <Choice icon={Laptop} title={own.title} tag={freeTag()} line={own.line} onClick={onOwn} delay={offered || onServer ? 0.2 : 0.14} />
       </div>
+      {offered && onServer ? (
+        <div className="mt-4 flex justify-center">
+          <QuietButton icon={Cloud} title={[cloud.title, cloud.price].filter(Boolean).join(' · ')} onClick={onCloud} />
+        </div>
+      ) : null}
     </StepShell>
   );
 }

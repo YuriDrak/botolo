@@ -46,8 +46,9 @@ export default defineConfig({
   },
   preload: {
     plugins: [externalizeDepsPlugin(), noticesPlugin('preload')],
-    // supportChat: the support chat's page (main's electron/supportChat.ts)
-    build: { rollupOptions: { input: { index: resolve('src/preload/index.ts'), supportChat: resolve('src/preload/supportChat.ts') } }, minify: true },
+    // supportChat: the support chat's page (main's electron/supportChat.ts); serverWindow: the window on a person's own
+    // server (a sandboxed preload is one file: nothing may be shared between these)
+    build: { rollupOptions: { input: { index: resolve('src/preload/index.ts'), supportChat: resolve('src/preload/supportChat.ts'), serverWindow: resolve('src/preload/serverWindow.ts') } }, minify: true },
   },
   renderer: {
     plugins: [react(), tailwindcss(), pureProtocol(), mockPages(process.env.VITE_APPUBOT_MOCK === '1'), noticesPlugin('renderer', { write: true })],

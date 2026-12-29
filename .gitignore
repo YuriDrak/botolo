@@ -15,6 +15,11 @@ native/**/bin/
 *.tsbuildinfo
 apps/desktop/release/
 
+# Botolo's desktop build and packages
+apps/desktop/out-botolo/
+apps/desktop/release-botolo/
+apps/desktop/.botolo-win/
+
 .play-assets/
 
 # computer-use bench output

@@ -11,9 +11,9 @@ import { computerDisplayName, computerSlot } from '@appubot/chat-core';
 import { IS_SELFHOST } from '../../lib/platform';
 import { canWork, cloudPhase, computerAsView, extraComputers, hasComputer, ownComputerName, phaseWords, teamAsView } from '../cloud/cloudView';
 
-export type OnboardingStep = 'welcome' | 'tour' | 'demo' | 'heard' | 'computer' | 'plans' | 'cloud' | 'agents' | 'permissions' | 'pair' | 'follow' | 'done';
-/** the two ways through setup after the choice */
-export type SetupPath = 'cloud' | 'local';
+export type OnboardingStep = 'welcome' | 'tour' | 'demo' | 'heard' | 'computer' | 'server' | 'plans' | 'cloud' | 'agents' | 'permissions' | 'pair' | 'follow' | 'done';
+/** the ways through setup after the choice (`server`: the desktop app goes over to the person's own server) */
+export type SetupPath = 'cloud' | 'local' | 'server';
 
 /** what AppuBot does, before anything is asked */
 // (a server's own page sends no analytics, so it doesn't ask where they heard of AppuBot)
@@ -23,17 +23,19 @@ const CLOUD_STEPS: readonly OnboardingStep[] = ['plans', 'cloud'];
 /** The path a step belongs to (none: the steps before the choice). */
 export function pathOf(step: OnboardingStep): SetupPath | null {
   if (INTRO_STEPS.includes(step) || step === 'computer') return null;
+  if (step === 'server') return 'server';
   return CLOUD_STEPS.includes(step) ? 'cloud' : 'local';
 }
 
 /**
  * The steps of one path, in order. `offer`: the cloud computer can be had here (else there is no choice to make and
- * setup is this computer's alone). `permissions`: this computer has a permissions step (computer use exists on it).
+ * setup is this computer's alone). `server`: the app can go over to the person's own server (`native().ownServer`), a
+ * choice to make even then. `permissions`: this computer has a permissions step (computer use exists on it).
  */
-export function stepsFor(path: SetupPath | null, o: { offer: boolean; permissions: boolean }): OnboardingStep[] {
+export function stepsFor(path: SetupPath | null, o: { offer: boolean; permissions: boolean; server?: boolean }): OnboardingStep[] {
   const local: OnboardingStep[] = ['agents', ...(o.permissions ? ['permissions' as const] : []), 'pair', 'follow', 'done'];
-  if (!o.offer) return [...INTRO_STEPS, ...local];
-  return [...INTRO_STEPS, 'computer', ...(path === 'cloud' ? CLOUD_STEPS : local)];
+  if (!o.offer && !o.server) return [...INTRO_STEPS, ...local];
+  return [...INTRO_STEPS, 'computer', ...(path === 'cloud' ? CLOUD_STEPS : path === 'server' ? ['server' as const] : local)];
 }
 
 /** The stage dots at the top of a step: what AppuBot does, where the bots work, setting it up, a phone, done. */
@@ -45,15 +47,15 @@ export function phaseOf(step: OnboardingStep): Phase {
   switch (step) {
     case 'welcome': case 'tour': case 'demo': case 'heard': return 'intro';
     case 'computer': return 'computer';
-    case 'plans': case 'cloud': case 'agents': case 'permissions': return 'setup';
+    case 'server': case 'plans': case 'cloud': case 'agents': case 'permissions': return 'setup';
     case 'pair': return 'phone';
     case 'follow': case 'done': return 'done';
   }
 }
 
 /** A step saved from before (a relaunch mid-setup, an older version's `cloud` pitch) that still exists on some path. */
-export function knownStep(saved: string | null, o: { offer: boolean; permissions: boolean }): OnboardingStep {
-  const all = new Set<string>([...stepsFor('cloud', o), ...stepsFor('local', o)]);
+export function knownStep(saved: string | null, o: { offer: boolean; permissions: boolean; server?: boolean }): OnboardingStep {
+  const all = new Set<string>([...stepsFor('cloud', o), ...stepsFor('local', o), ...(o.server ? stepsFor('server', o) : [])]);
   return saved && all.has(saved) ? (saved as OnboardingStep) : 'welcome';
 }
 

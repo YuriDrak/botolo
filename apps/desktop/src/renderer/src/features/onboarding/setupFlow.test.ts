@@ -25,9 +25,23 @@ describe('first-run setup', () => {
     expect(stepsFor(null, { offer: false, permissions: true })).toEqual(['welcome', 'tour', 'demo', 'heard', 'agents', 'permissions', 'pair', 'follow', 'done']);
   });
 
+  it('asks where the bots work in the desktop app even without the cloud: their own server is a choice', () => {
+    const o = { offer: false, permissions: true, server: true };
+    expect(stepsFor(null, o)).toEqual(['welcome', 'tour', 'demo', 'heard', 'computer', 'agents', 'permissions', 'pair', 'follow', 'done']);
+    // the app starts again on the server: nothing of this computer's setup follows
+    expect(stepsFor('server', o)).toEqual(['welcome', 'tour', 'demo', 'heard', 'computer', 'server']);
+    // the cloud computer stays on offer beside it
+    expect(stepsFor('cloud', { ...o, offer: true })).toEqual(['welcome', 'tour', 'demo', 'heard', 'computer', 'plans', 'cloud']);
+    expect(pathOf('server')).toBe('server');
+    expect(knownStep('server', o)).toBe('server');
+    expect(knownStep('computer', o)).toBe('computer');
+    // a browser has no such step
+    expect(knownStep('server', { offer: true, permissions: true })).toBe('welcome');
+  });
+
   it('lights one stage dot per step, in order along either path', () => {
-    for (const path of ['local', 'cloud'] as const) {
-      const dots = stepsFor(path, { offer: true, permissions: true }).map((s) => PHASES.indexOf(phaseOf(s)));
+    for (const path of ['local', 'cloud', 'server'] as const) {
+      const dots = stepsFor(path, { offer: true, permissions: true, server: true }).map((s) => PHASES.indexOf(phaseOf(s)));
       expect(dots).toEqual([...dots].sort((a, b) => a - b));
     }
     expect((['welcome', 'tour', 'demo'] as OnboardingStep[]).map(phaseOf)).toEqual(['intro', 'intro', 'intro']);

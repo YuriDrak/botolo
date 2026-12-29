@@ -21,6 +21,7 @@ import { cloudPhase, computerAsView, extraComputers, hasComputer, hasPersonalPla
 import { useComputers } from '../../cloud/ComputerMenu';
 import { nothingToPick } from '../../cloud/ComputerPicker';
 import { ownCloudName } from '../../cloud/thisComputer';
+import { OwnServerRow } from '../../ownServer/OwnServerRow';
 import { useCloudRefresh } from '../../cloud/useCloudRefresh';
 import { ACCOUNT_COMPUTERS_TITLE, ACCOUNT_YOU_TITLE, FIX_COMPUTER_TITLE, settingAnchorId } from '../nav';
 import { SectionLoading, SettingRow, SettingsEmptyState, SettingsGroup } from './shared';
@@ -176,6 +177,7 @@ function ComputersGroup({ view }: { view: CloudAccountView }) {
       {ownServers(view).map((x) => <ServerRow key={x.id} entry={x} />)}
       {teams.map((x) => <TeamComputerRow key={x.team.id} view={view} entry={x} />)}
       {IS_WEB ? null : <ComputerRow tile={<MacTile size={36} />} name={macName} line={t('cloud.account.macLine')} />}
+      <OwnServerRow />
     </SettingsGroup>
   );
 }

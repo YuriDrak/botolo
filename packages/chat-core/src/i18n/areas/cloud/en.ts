@@ -734,6 +734,23 @@ export const en = {
   'onboarding.computer.titleCredits': 'Choose where your bots work',
   'onboarding.computer.bodyCredits': 'You can add the other any time.',
   'onboarding.computer.haveAccount': 'I have an account · Sign in',
+  // the person’s own server: the desktop app then shows that server’s page
+  'onboarding.computer.server': 'My own server',
+  'onboarding.computer.serverLine': 'Bots work on your own server, and you can use them from every device.',
+  'onboarding.computer.bodyServer': 'They do their work on a computer. You can choose again later.',
+  'onboarding.server.use': 'Use my own server',
+  'onboarding.server.title': 'Connect to your own server',
+  'onboarding.server.body': 'Type the address you open it at in a browser.',
+  'onboarding.server.address': 'Server address',
+  'onboarding.server.note': 'The server needs HTTPS. Your bots then run on that server, and this app shows its page.',
+  'onboarding.server.connect': 'Connect',
+  // {name} is the server’s name, or its address
+  'onboarding.server.opening': 'Opening {name}…',
+  'onboarding.server.openingBody': 'The app is starting again.',
+  'onboarding.server.why.address': 'That address can’t be used. Type one like bot.example.com; it has to use HTTPS.',
+  'onboarding.server.why.unreachable': 'No server answered there. Check the address, and that the server is on.',
+  'onboarding.server.why.certificate': 'The server’s HTTPS certificate isn’t trusted. Fix it on the server, then try again.',
+  'onboarding.server.why.other': 'Something answered there, but not a server this app can use. Check the address.',
   // the tour
   'onboarding.tour.job': 'Text a bot a job',
   'onboarding.tour.job.body': 'Ask in plain words. It does the work on a computer and sends you the result.',

@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_APPUBOT_WEB?: string;
   /** the page of the person's own server (vite.selfhost.config.ts), with VITE_APPUBOT_WEB on too */
   readonly VITE_APPUBOT_SELFHOST?: string;
+  /** Botolo's desktop build (electron.vite.botolo.config.ts) */
+  readonly VITE_BOTOLO?: string;
   /** the web build's version (What's new's newest) */
   readonly VITE_APPUBOT_VERSION?: string;
   /** Databuddy's public Client ID: the web build's analytics, given to the release build only */

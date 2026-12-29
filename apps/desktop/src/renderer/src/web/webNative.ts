@@ -146,6 +146,8 @@ export function createWebNative(version: string, { ownServer = false } = {}): Ap
     openExternal: async (url) => {
       if (!/^(https?:|mailto:)/i.test(url)) return;
       const tab = window.open(url, '_blank');
+      // the desktop app's window of this server: the link went to the system's browser, which leaves no tab to hold
+      if (ownServer && 'botoloDesktop' in window) return;
       if (tab) { tab.opener = null; return; }
       // kept from opening (no click behind it any more): the next click opens it
       const [{ pushToast }, { t }] = await Promise.all([import('../lib/store'), import('../lib/i18n')]);

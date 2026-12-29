@@ -16,7 +16,7 @@ const inFront = (): boolean => document.visibilityState === 'visible' && documen
 
 /** What a notice in the window opens: its workflow, its group's room or its chat (one about none of them: just the window). */
 async function openNotice(n: Notice): Promise<void> {
-  if (n.workflowId) (await import('../features/workflows/madeToast')).openWorkflow(n.workflowId, n.workflowStep);
+  if (n.workflowId) (await import('../features/workflows/openWorkflow')).openWorkflow(n.workflowId, n.workflowStep);
   else if (n.threadId || n.groupId) await (await import('../features/cloud/openOn')).openOnComputer('local', { threadId: n.threadId, groupId: n.groupId });
 }
 

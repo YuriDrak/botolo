@@ -30,7 +30,7 @@ const NEVER = [
   [/sarthakguptadev\/appubot\/releases/i, 'AppuBot’s releases'],
   [/["'`]AppuBot["'`](?!,"?x"?:"appudotbot")/, 'the name on its own'],
   [/Name=AppuBot|<title>AppuBot|AppuBotPowerRecovery/, 'the name in the system'],
-  [/splash-appu-eye|className:"appu-eye/, 'the drawn face'],
+  [/class(?:Name:|=\\?)"appu-eye/, 'the drawn face'],
 ];
 /** and in main's code */
 const NEVER_MAIN = [

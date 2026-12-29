@@ -76,7 +76,6 @@ export function botBoxPath(`);
     return swap(code, name, '  return {\n    eyes:', "  return {\n    nose: root.querySelector('.ab-bot-nose'),\n    eyes:");
   }
   // what stands there while the window starts: the icon, in place of the original's drawn face
-  if (name === 'Connection.tsx') return swap(code, name, '<div className="splash-appu-eyes"><span className="splash-appu-eye" /><span className="splash-appu-eye" /></div>', '<Logo size={64} />');
   // AppuBot AI's mark is their icon: that agent gets its initials, as any without a mark does
   if (name === 'providers.ts' && file.includes('/chat-core/')) return swap(code, name, 'if (id === CLOUD_AI_ID) return APPUBOT;', 'if (id === CLOUD_AI_ID) return undefined;');
   // What's new: its pictures and film show the original's icon; the drawn stand-ins, with Botolo's, take their place
@@ -91,15 +90,6 @@ export function botBoxPath(`);
 const brandClient = (code, file) => (basename(file) !== 'gatewayClient.ts' ? null
   : [["'Disconnected from AppuBot'", `'Disconnected from ${NAME}'`], ["'Not connected to AppuBot'", `'Not connected to ${NAME}'`], ["'AppuBot on the computer is", `'${NAME} on the computer is`], ['too old for AppuBot on', `too old for ${NAME} on`]]
     .reduce((c, [from, to]) => swap(c, 'gatewayClient.ts', from, to).replaceAll(from, to), code));
-
-/** splash.css: the same little hop, without the drawn tile and eyes */
-const SPLASH = `.splash-appu { width: var(--s); height: var(--s); animation: splash-hop 2.4s cubic-bezier(.37, 0, .63, 1) infinite; transform-origin: 50% 100%; }
-@keyframes splash-hop {
-  0%, 42%, 74%, 100% { transform: translateY(0); }
-  58% { transform: translateY(-14%); }
-}
-@media (prefers-reduced-motion: reduce) { .splash-appu { animation: none; } }
-`;
 
 const LOGO = `import { cn } from './cn';
 import icon from ${JSON.stringify(ICON + '?url&no-inline')};
@@ -131,7 +121,6 @@ export function brandPlugin({ page = false } = {}) {
     transform(code, id) {
       const file = id.split('?')[0];
       if (!file.startsWith(ROOT) || file.includes('/node_modules/')) return null;
-      if (/\/components\/layout\/splash\.css$/.test(file)) return SPLASH;
       if (/\/chat-core\/src\/credits\.json$/.test(file)) return brand(code);
       if (!/\.tsx?$/.test(file)) return null;
       if (/\/components\/ui\/Logo\.tsx$/.test(file)) return LOGO;

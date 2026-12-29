@@ -81,7 +81,7 @@ const FACES = {
   main: ['packages/chat-core/src/botRig.ts', 'apps/desktop/src/renderer/src/components/ui/botSolid.ts'],
   renderer: [
     'packages/chat-core/src/botRig.ts', 'packages/chat-core/src/providers.ts',
-    ...['ui/botSolid.ts', 'ui/Logo.tsx', 'layout/Connection.tsx', 'layout/splash.css', 'layout/EmptyPage.tsx'].map((f) => `apps/desktop/src/renderer/src/components/${f}`),
+    ...['ui/botSolid.ts', 'ui/Logo.tsx', 'layout/EmptyPage.tsx'].map((f) => `apps/desktop/src/renderer/src/components/${f}`),
     ...['headerArt.ts', 'WhatsNew.tsx'].map((f) => `apps/desktop/src/renderer/src/features/whatsNew/${f}`),
   ],
   preload: [],
@@ -127,6 +127,21 @@ export const brandedBridge = (outDir) => ({
       const code = brand(readFileSync(join(ROOT, 'packages/mcp-bridge/dist', f), 'utf8'));
       writeFileSync(join(outDir, 'bridge', f), code.replaceAll('the AppuBot app', `the ${NAME} app`));
     }
+  },
+});
+
+/** After startMark (scripts/startMark.mjs): the window's start screen, made from web.html, with Botolo's face. The icon goes in whole: the script runs before anything else. */
+export const brandedStart = () => ({
+  name: 'botolo-start',
+  generateBundle: {
+    order: 'post',
+    handler(_o, bundle) {
+      const start = bundle['start.js'];
+      if (!start) throw new Error('start.js is gone: Botolo’s start screen can’t be made from it');
+      const icon = `data:image/svg+xml;base64,${readFileSync(join(ROOT, 'brand/icon.svg')).toString('base64')}`;
+      const code = swap(String(start.source), 'start.js', 'border-radius: 23%; background: #F28327;', `border-radius: 22%; background: url(${icon}) center / cover;`);
+      start.source = brand(swap(code, 'start.js', '<i class=\\"appu-eye\\"></i><i class=\\"appu-eye\\"></i>', ''));
+    },
   },
 });
 

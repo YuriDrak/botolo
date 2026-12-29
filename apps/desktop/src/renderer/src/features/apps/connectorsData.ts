@@ -85,11 +85,12 @@ export const setConnectorTool = async (id: string, tool: string, on: boolean): P
   put(await call('connectors.setTool', { id, tool, on }, { errorTitle: t('apps.connector.error.tool') }));
 export const setConnectorBots = async (id: string, bots: ConnectorBots): Promise<Connector | undefined> =>
   put(await call('connectors.setBots', { id, bots }, { errorTitle: t('apps.connector.error.bots') }));
-export async function signInConnector(id: string) {
+/** Opens the server's own sign-in page. A computer opens it in its own browser; the cloud computer and a person's own server have none, so it opens here. */
+export async function signInConnector(id: string): Promise<void> {
+  const here = IS_SELFHOST || activeComputer() === 'cloud';
   const r = await call('connectors.signIn', { id }, { errorTitle: t('apps.connector.error.signIn'), timeoutMs: 30_000 });
-  // a server has no browser: its own page opens the sign-in, which comes back to that page's address
-  if (IS_SELFHOST && r?.redirectUrl) await native().openExternal(r.redirectUrl);
-  return r;
+  if (!r || !here) return;
+  try { await native().openExternal(r.redirectUrl); } catch (e) { toastCallError(e, t('apps.connector.error.signIn')); }
 }
 export const signOutConnector = async (id: string): Promise<Connector | undefined> => put(await call('connectors.signOut', { id }, { errorTitle: t('apps.connector.error.signOut') }));
 export async function removeConnector(id: string, name: string): Promise<boolean> {

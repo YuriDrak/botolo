@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import type { CloudAccountView, CloudBackupList, CloudConnection, CloudServerClaim, CloudServerClaimStatus, CloudServerConnection, CloudRepairKind, CloudRepairResponse, CloudDesktopLink, CloudGatewayMethods, SandboxAccountMethods, CloudInterval, CloudPlanChangePreview, CloudPlanChangeResponse, CloudPlanId, CloudTeam, CloudTeamLogins, CloudTeamRole, CloudWorkspace, MethodParams, MethodResult } from '@appubot/protocol';
 import { GatewayError, errorMessage, localGateway, type CallOptions } from '../../lib/gateway';
 import { native } from '../../lib/native';
-import { IS_SELFHOST, IS_WEB } from '../../lib/platform';
+import { IS_SELFHOST } from '../../lib/platform';
 import { pushToast, ui } from '../../lib/store';
 import { pushDone } from '../../lib/done';
 import { APP_SPOT, pressedHere, tryingAgain } from '../../lib/said';
@@ -311,7 +311,7 @@ export async function pairCloud(team?: string): Promise<boolean | 'full'> {
   // the computer was full and made room: the device unused longest went, and its owner is told which
   if (replaced.length) {
     const teamName = teamOfSlot(team) ? useCloud.getState().view?.teams?.find((t) => t.team.id === team)?.team.name : undefined;
-    pushToast({ ...madeRoomNotice(replaced, PAIRED_DEVICES_MAX, teamOfSlot(team) ? teamComputerLong(teamName) : yourComputerCap(), Date.now()), level: 'info', ...(IS_WEB ? { at: APP_SPOT, sticky: true } : {}) });
+    pushToast({ ...madeRoomNotice(replaced, PAIRED_DEVICES_MAX, teamOfSlot(team) ? teamComputerLong(teamName) : yourComputerCap(), Date.now()), level: 'info', at: APP_SPOT, sticky: true });
   }
   await loadCloud();
   return true;

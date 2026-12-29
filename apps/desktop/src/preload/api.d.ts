@@ -45,6 +45,8 @@ export interface AppuBotDesktopApi {
   /** the desktop app only (absent in a browser) */
   ownServer?: OwnServerBridge;
   version: string;
+  /** the scheme of the links that open this build: `appubot`, a dev build's `appubot-dev` */
+  linkScheme: string;
   openExternal(url: string): Promise<void>;
   /**
    * An agent's sign-in run on another computer that comes back to a port there (`DeviceLogin.relay`): listens on that

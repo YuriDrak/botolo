@@ -8,6 +8,7 @@ import type { Plugin } from 'vite';
 import { noticesPlugin } from './scripts/notices.mjs';
 import { pureProtocol } from './scripts/pureProtocol.mjs';
 import { mockPages } from './scripts/mockPages.mjs';
+import { ownBackend } from './scripts/ownBackend.mjs';
 import { startMark } from './scripts/startMark.mjs';
 
 // Everything we ship is minified and has no source maps (a map carries the whole original source, and electron-builder.yml's
@@ -52,7 +53,7 @@ export default defineConfig({
     build: { rollupOptions: { input: { index: resolve('src/preload/index.ts'), supportChat: resolve('src/preload/supportChat.ts'), serverWindow: resolve('src/preload/serverWindow.ts') } }, minify: true },
   },
   renderer: {
-    plugins: [react(), tailwindcss(), pureProtocol(), startMark(), mockPages(process.env.VITE_APPUBOT_MOCK === '1'), noticesPlugin('renderer', { write: true })],
+    plugins: [react(), tailwindcss(), pureProtocol(), startMark(), mockPages(process.env.VITE_APPUBOT_MOCK === '1'), ownBackend(process.env.APPUBOT_CLOUD_URL, process.env.APPUBOT_CONNECT_URL), noticesPlugin('renderer', { write: true })],
     resolve: { alias: { '@': resolve('src/renderer/src') } },
     build: { rollupOptions: { input: { index: resolve('src/renderer/index.html') } }, minify: true },
   },

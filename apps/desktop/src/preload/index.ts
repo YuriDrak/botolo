@@ -10,6 +10,7 @@ const api: AppuBotDesktopApi = {
     use: (address) => ipcRenderer.invoke('appubot:ownServerUse', address),
   },
   version: process.env.APPUBOT_VERSION ?? '0.1.0',
+  linkScheme: process.env.APPUBOT_LINK_SCHEME ?? 'appubot',
   openExternal: (url) => ipcRenderer.invoke('appubot:openExternal', url),
   authRelay: (req) => ipcRenderer.invoke('appubot:authRelay', req),
   authRelayCancel: (port) => ipcRenderer.invoke('appubot:authRelayCancel', port),

@@ -2,7 +2,7 @@
 
 Run Botolo on a Debian machine that has only a shell, and use it from a web page on your own domain. Bots there can run commands, work with files and use a browser.
 
-> **New, with little testing so far.** Confirmed on one real Debian server (amd64): the installer with the ready-made package, a real domain with HTTPS behind Nginx Proxy Manager, and pairing a phone with the official AppuBot app. Not confirmed yet: HTTPS through Caddy, and arm64.
+> **New, with little testing so far.** Confirmed on one real Debian server (amd64): the installer with the ready-made package, a real domain with HTTPS behind Nginx Proxy Manager, pairing a phone with the official AppuBot app, and the Linux desktop app. Not confirmed yet: HTTPS through Caddy, arm64, and the desktop app on a real Windows PC.
 
 ## What you need
 

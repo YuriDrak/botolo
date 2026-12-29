@@ -29,7 +29,7 @@ sudo tar -xzf botolo-server-*.tar.gz -C /usr/local/src
 
 Already running Nginx Proxy Manager or another web server? See [the guide](docs/self-hosting.md#your-own-web-server-instead-of-caddy) first.
 
-The installer shows what it will do and asks first. It ends with a one-time link where you choose the password. Then open the app on your phone and type the same address.
+The installer shows what it will do and asks first. It ends with a one-time link where you choose the password. Then open the app on your computer or phone and type the same address (in the desktop app, choose **My own server** first).
 
 [The guide](docs/self-hosting.md) has what you need, use without a domain, backups, updates and the risks.
 

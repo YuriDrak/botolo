@@ -1,6 +1,6 @@
 # What Botolo changes
 
-Botolo is built from AppuBot's source code (https://github.com/sarthakguptadev/AppuBot), as it was on 29 December 2026 (commit fc48913b, newer than its release 2026.1220.1), under the Apache License 2.0. Files changed or added since the first commit, "Baseline" (AppuBot's commit 7ed107c0), are Botolo's, apart from AppuBot's own later commits (each names its original); `git diff` against that commit lists every one.
+Botolo is built from AppuBot's source code (https://github.com/sarthakguptadev/AppuBot), as it was on 29 December 2026 (commit 6a4228e7, newer than its release 2026.1220.1), under the Apache License 2.0. Files changed or added since the first commit, "Baseline" (AppuBot's commit 7ed107c0), are Botolo's, apart from AppuBot's own later commits (each names its original); `git diff` against that commit lists every one.
 
 - A server without a screen (`apps/desktop/src/server`), with its own login page: password and authenticator code.
 - The app as that server's web page (`apps/desktop/vite.selfhost.config.ts`), without plans, cloud computers or support chat.

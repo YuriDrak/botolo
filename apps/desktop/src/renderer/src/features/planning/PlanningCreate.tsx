@@ -12,8 +12,7 @@ import { useT } from '../../lib/i18n';
 import { useScrollEdges } from '../../components/ui/scrollEdges';
 import { RoutineOptions } from '../routines/RoutineOptions';
 import { SchedulePicker } from '../routines/SchedulePicker';
-import { DEFAULT_SENTENCE, dateValue, scheduleFields, type Sentence } from '../routines/scheduleSentence';
-import { droppedSettings, localZone, startTime } from './plan';
+import { DEFAULT_SENTENCE, dateValue, scheduleFields, type ScheduleSentence, droppedSettings, localZone, startTime } from '@appubot/chat-core';
 import { featureUsed } from '../../lib/analytics';
 
 /** where the card opens: the point (window coordinates) and the day, with the hour when one was picked */
@@ -112,7 +111,7 @@ export function CreateCard({ at, bots, now, onClose }: { at: CreateAt; bots: Bot
   typed.current = { name, prompt };
   const ended = useRef<'saved' | 'cancelled' | 'dismissed'>('dismissed');
   useEffect(() => () => { draft = draftAfter(ended.current, typed.current.name, typed.current.prompt); }, []);
-  const [sched, setSched] = useState<Sentence>(() => {
+  const [sched, setSched] = useState<ScheduleSentence>(() => {
     const d = new Date(at.day);
     return { ...DEFAULT_SENTENCE, kind: 'once', date: dateValue(at.day), weekday: d.getDay(), day: d.getDate(), month: d.getMonth() + 1, time: startTime(at.day, now, at.hour) };
   });

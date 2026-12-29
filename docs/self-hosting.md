@@ -23,7 +23,7 @@ Download `botolo-server-…-linux-amd64.tar.gz` and its `.sha256` from the [rele
 sha256sum -c botolo-server-*.tar.gz.sha256
 sudo mkdir -p /usr/local/src
 sudo tar -xzf botolo-server-*.tar.gz -C /usr/local/src
-cd /usr/local/src/botolo-server-2026.12.29-linux-amd64/
+cd /usr/local/src/botolo-server-2026.12.30-linux-amd64/
 ./deploy/selfhost/install.sh --dry-run --domain bot.your-domain.com   # only shows what it would do
 ./deploy/selfhost/install.sh --domain bot.your-domain.com
 ```
@@ -81,7 +81,7 @@ sudo docker inspect YOUR-NPM-CONTAINER -f '{{range $n, $v := .NetworkSettings.Ne
 It prints something like `npm_default: listen 172.18.0.1, trust 172.18.0.3/16`. Install with those (or run the installer again, if Botolo is there already):
 
 ```bash
-/usr/local/src/botolo-server-2026.12.29-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com --no-caddy --listen 172.18.0.1 --trust-proxy 172.18.0.3/16
+/usr/local/src/botolo-server-2026.12.30-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com --no-caddy --listen 172.18.0.1 --trust-proxy 172.18.0.3/16
 ```
 
 The range covers that whole Docker network, because a container's address can change when it starts again. In Nginx Proxy Manager, add a proxy host:
@@ -114,6 +114,23 @@ Never forward to port 7890. That is Botolo's inner server, which trusts everythi
 From then on you sign in with the password and a code. Keep a backup of the authenticator, or see [Lost authenticator](#lost-password-or-authenticator).
 
 **Sign in to an AI agent.** Pick your agent on the web page. It gives you a link to open and, for most agents, a code to paste back. This happens in your own browser; the server needs no screen.
+
+## Your computer
+
+**In the browser:** open your domain and sign in.
+
+**In the Botolo desktop app**, from the [releases](https://github.com/YuriDrak/botolo/releases): a window and tray icon of its own, with notifications. The bots work on your server, not on the computer in front of you.
+
+- **Debian, Ubuntu:** `sudo apt install ./botolo_amd64.deb`
+- **Other Linux:** make `Botolo-x86_64.AppImage` executable and open it.
+- **Windows:** run `Botolo-Setup-x64.exe`. It isn't signed, so Windows says the publisher is unknown: choose *More info*, then *Run anyway*, if you got it from the releases page.
+
+In the setup choose **My own server** and type the address you open in the browser. It must be HTTPS with a valid certificate. To change it later, or to have bots work on that computer instead, use the tray icon.
+
+- It doesn't update itself: install the newer version over it.
+- For notifications the server needs version 2026.12.30 or later. They come while the app is open or in the tray.
+- Signing in to an app a bot uses (Gmail and others) ends in your normal browser, which must be signed in to your server too.
+- It can be installed beside AppuBot's own app. They share nothing.
 
 ## Your phone
 

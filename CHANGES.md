@@ -5,5 +5,6 @@ Botolo is built from AppuBot's source code (https://github.com/sarthakguptadev/A
 - A server without a screen (`apps/desktop/src/server`), with its own login page: password and authenticator code.
 - The app as that server's web page (`apps/desktop/vite.selfhost.config.ts`), without plans, cloud computers or support chat.
 - An installer and service for Debian (`deploy/selfhost`).
+- A desktop app for Linux and Windows that opens the person's own server, or runs the bots on that computer as AppuBot's does (`apps/desktop/src/main/electron/serverMode.ts`, `electron.vite.botolo.config.ts`).
 - An Android app that opens the server's page (`apps/android`).
 - Its own name, icon and bot face (`brand`, `apps/desktop/scripts/brand.mjs`), put in as it is built.

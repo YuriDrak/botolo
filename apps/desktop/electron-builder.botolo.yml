@@ -73,6 +73,8 @@ linux:
     - package.json
     - { from: out-botolo, to: out, filter: ["main/**", "preload/**", "renderer/**", "!**/*.map"] }
     - "!**/*.map"
+    # the notices' own list, with this computer's folders in it
+    - "!**/bridge.packages.json"
     - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*{,/**}"
     - "!**/node_modules/@openai/codex{,/**}"
     - "!**/node_modules/@openai/codex-*{,/**}"
@@ -97,6 +99,8 @@ win:
     # Windows' own builds of what pnpm installs for this computer only (scripts/botolo-win-modules.mjs)
     - { from: .botolo-win/node_modules, to: node_modules }
     - "!**/*.map"
+    # the notices' own list, with this computer's folders in it
+    - "!**/bridge.packages.json"
     - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*{,/**}"
     - "!**/node_modules/@openai/codex{,/**}"
     - "!**/node_modules/@openai/codex-*{,/**}"

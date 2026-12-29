@@ -15,7 +15,7 @@ From the [releases](https://github.com/YuriDrak/botolo/releases):
 | | |
 | --- | --- |
 | **Server**, Debian 12 or 13, amd64 | `botolo-server-…-linux-amd64.tar.gz`, ready to run |
-| **Linux desktop**, amd64 | `botolo_amd64.deb` (Debian, Ubuntu) or `Botolo-x86_64.AppImage` ([how](docs/self-hosting.md#your-computer)) |
+| **Linux desktop**, amd64 | `botolo_amd64.deb`, for Debian and Ubuntu ([how](docs/self-hosting.md#your-computer)) |
 | **Windows desktop**, 64-bit | `Botolo-Setup-x64.exe`, unsigned: Windows warns about it |
 | **Android**, 8.0 or later | `botolo.apk`, or the official AppuBot app from the Play Store, which needs a free AppuBot account ([compare](docs/self-hosting.md#your-phone)) |
 
@@ -51,7 +51,7 @@ node scripts/release-server.mjs release     # the server's package
 apps/android/build.sh release/botolo.apk    # needs the Android SDK and a signing key
 ```
 
-The desktop app, from `apps/desktop` (into `release-botolo`):
+The desktop app, from `apps/desktop` (into `release-botolo`; for Linux an AppImage too, for other systems than Debian's):
 
 ```bash
 npx pnpm@11.25.0 run dist:botolo:linux

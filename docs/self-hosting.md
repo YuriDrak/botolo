@@ -122,7 +122,7 @@ From then on you sign in with the password and a code. Keep a backup of the auth
 **In the Botolo desktop app**, from the [releases](https://github.com/YuriDrak/botolo/releases): a window and tray icon of its own, with notifications. The bots work on your server, not on the computer in front of you.
 
 - **Debian, Ubuntu:** `sudo apt install ./botolo_amd64.deb`
-- **Other Linux:** make `Botolo-x86_64.AppImage` executable and open it.
+- **Other Linux:** no ready-made package yet. [Building from source](../README.md#build-from-source) also makes an AppImage.
 - **Windows:** run `Botolo-Setup-x64.exe`. It isn't signed, so Windows says the publisher is unknown: choose *More info*, then *Run anyway*, if you got it from the releases page.
 
 In the setup choose **My own server** and type the address you open in the browser. It must be HTTPS with a valid certificate. To change it later, or to have bots work on that computer instead, use the tray icon.

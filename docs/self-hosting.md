@@ -23,7 +23,7 @@ Download `botolo-server-…-linux-amd64.tar.gz` and its `.sha256` from the [rele
 sha256sum -c botolo-server-*.tar.gz.sha256
 sudo mkdir -p /usr/local/src
 sudo tar -xzf botolo-server-*.tar.gz -C /usr/local/src
-cd /usr/local/src/botolo-server-2026.12.31-linux-amd64/
+cd /usr/local/src/botolo-server-2027.01.01-linux-amd64/
 ./deploy/selfhost/install.sh --dry-run --domain bot.your-domain.com   # only shows what it would do
 ./deploy/selfhost/install.sh --domain bot.your-domain.com
 ```
@@ -81,7 +81,7 @@ sudo docker inspect YOUR-NPM-CONTAINER -f '{{range $n, $v := .NetworkSettings.Ne
 It prints something like `npm_default: listen 172.18.0.1, trust 172.18.0.3/16`. Install with those (or run the installer again, if Botolo is there already):
 
 ```bash
-/usr/local/src/botolo-server-2026.12.31-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com --no-caddy --listen 172.18.0.1 --trust-proxy 172.18.0.3/16
+/usr/local/src/botolo-server-2027.01.01-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com --no-caddy --listen 172.18.0.1 --trust-proxy 172.18.0.3/16
 ```
 
 The range covers that whole Docker network, because a container's address can change when it starts again. In Nginx Proxy Manager, add a proxy host:

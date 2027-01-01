@@ -24,7 +24,7 @@ Install the server:
 ```bash
 sudo mkdir -p /usr/local/src
 sudo tar -xzf botolo-server-*.tar.gz -C /usr/local/src
-/usr/local/src/botolo-server-2026.12.31-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com
+/usr/local/src/botolo-server-2027.01.01-linux-amd64/deploy/selfhost/install.sh --domain bot.your-domain.com
 ```
 
 Already running Nginx Proxy Manager or another web server? See [the guide](docs/self-hosting.md#your-own-web-server-instead-of-caddy) first.

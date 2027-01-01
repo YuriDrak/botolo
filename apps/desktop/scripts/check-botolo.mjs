@@ -43,6 +43,7 @@ const TRUE = [
   /AppuBot(?:’s)? (?:account|Connect|Cloud|AI\b|computers?\b|apps?\b|for (?:iPhone|Android|mobile)|Launch Gift)/, /\bin to AppuBot/, /AppuBot on (?:your|the) (?:phone|device)/, /AppuBot closed there/,
   /"name":"AppuBot","x":"appudotbot"/, /sarthakguptadev\/AppuBot/, /awake with AppuBot open/, /Billing in AppuBot on your computer/, /Update the AppuBot app/, /Wi-Fi AppuBot only talks/,
   /readable only by AppuBot there/, /AppuBot brings it back/, /reached AppuBot, which is finishing/, /If you copied AppuBot’s data/, /(?:newer|older) AppuBot\. Update/, /\(update AppuBot\?\)/,
+  /Couldn’t reach AppuBot\. Check/, /AppuBot isn’t answering right now/, /couldn’t read AppuBot’s answer\. Update AppuBot/,
   /AppuBot(?:FormBoundary|Foreground)/, /\/Applications\/AppuBot\.app/, /"~\/AppuBot"/, /\\bAppuBot\(/, /`AppuBot\/(?:\$\{| )/, /"AppuBot\/ +your bots/,
   // What's new: AppuBot's own releases, told as they were
   /(?:title|description|summary):"(?:[^"\\]|\\.)*AppuBot/,

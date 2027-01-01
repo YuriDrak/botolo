@@ -6,7 +6,7 @@
 // only while its message is the chat's latest (once the chat moves on it leaves), and never for a session the app
 // closed itself ("Session closed").
 import { useState } from 'react';
-import type { Message, Provider, Thread } from '@appubot/protocol';
+import { sessionClosed, type Message, type Provider, type Thread } from '@appubot/protocol';
 import { agentDisplayName, turnFailure, type FailureFix, type TurnFailure } from '@appubot/chat-core';
 import { AlertTriangle, LogIn, RefreshCw } from '../../components/ui/icons';
 import { Button, Icon, contextMenu } from '../../components/ui';
@@ -49,7 +49,7 @@ export function FailureCard({ msg, botName }: { msg: Message; botName: string })
   };
   // a failure is only shown while it is the chat's latest message: once the chat moves on it leaves the transcript, and
   // a session the app closed itself (a reload, a quit, a stop) was never a failure to show
-  if (!latest || /^session closed\b/i.test((msg.error ?? '').trim())) return null;
+  if (!latest || sessionClosed(msg.error)) return null;
   return <FixCard f={f} fixes={fixes} thread={thread} provider={provider} busy={busy} onRetry={() => void retry()} />;
 }
 

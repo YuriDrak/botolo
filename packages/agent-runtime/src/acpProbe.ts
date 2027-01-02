@@ -18,7 +18,7 @@ import {
 } from "./sessionConfig";
 
 const MAX_AUTH_METHODS = 32;
-const MAX_MODELS = 256;
+const MAX_MODELS = 1024;
 const MAX_ID_LENGTH = 128;
 const MAX_NAME_LENGTH = 160;
 const MAX_DESCRIPTION_LENGTH = 1_024;
@@ -80,7 +80,7 @@ export const AcpRegistryProbeResult = z.object({
   icon: AcpRegistryUrl.nullable(),
   agentVersion: AcpRegistryProbeText.optional(),
   authMethods: z.array(AcpRegistryProbeAuthMethod).max(32),
-  models: z.array(AcpRegistryProbeModel).max(256),
+  models: z.array(AcpRegistryProbeModel).max(MAX_MODELS),
   currentModelId: AcpRegistryProbeText.nullable(),
   configOptions: z.array(ProviderOptionDescriptor).max(16),
   // configOptions ids that describe only the current model (ACP thought_level / model_config).

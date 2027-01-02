@@ -30,7 +30,7 @@ const FILE = 'model-catalog.json';
 const FORMAT = 1;
 const READ_TIMEOUT_MS = 45_000;
 /** how long OpenCode's full model list may take after its session starts (it sends the rest as a config update) */
-const OPENCODE_MODELS_WAIT_MS = 6000;
+const OPENCODE_MODELS_WAIT_MS = 10_000;
 /** models opened per batch while reading their levels, and how long a batch may take */
 const DISCOVERY_BATCH = 24;
 const DISCOVERY_BATCH_MS = 30_000;

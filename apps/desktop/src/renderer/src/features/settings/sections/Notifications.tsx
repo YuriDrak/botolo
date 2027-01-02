@@ -1,13 +1,15 @@
 // Settings › Notifications: where AppuBot tells you things (this Mac's desktop, paired phones, the morning digest, plan
 // limits), which bots' notices this Mac shows, the levels past which the computer's processor, memory or disk raise
 // one (core `MachineAlertsService`), and whether the system lets this Mac show them.
+import { useEffect, useState } from 'react';
 import { intlLocale } from '@appubot/chat-core';
 import { type MachineAlerts, type NotifyAbout, type Settings } from '@appubot/protocol';
-import { Select, Switch } from '../../../components/ui';
+import { Button, Select, Switch } from '../../../components/ui';
 import { getState, macSettingsOf, useStore } from '../../../lib/store';
 import { updateMacSettings } from '../../../lib/thisMac';
-import { MACHINE_OS } from '../../../lib/platform';
+import { IS_SELFHOST, MACHINE_OS } from '../../../lib/platform';
 import { t, useT } from '../../../lib/i18n';
+import { disableWebPush, enableWebPush, isPushSubscribed, sendTestWebPush, webPushSupported } from '../../../web/selfhostPush';
 import { useNotificationAccess } from '../../notifications/access';
 import { useThisComputer } from '../../cloud/thisComputer';
 import { useMacRowsShown } from '../../cloud/ComputerPicker';
@@ -34,11 +36,60 @@ export function NotificationsSection() {
   return (
     <div className="space-y-6">
       <NotificationsGroup settings={settings} remote={computer.remote} mac={mac} />
+      {IS_SELFHOST && webPushSupported() ? <SelfhostWebPushGroup /> : null}
       {mac ? <NotifyKindsGroups /> : null}
       {/* a core from before has no levels */}
       {settings.storage?.alerts ? <MachineAlertsGroup storage={settings.storage} /> : null}
       {mac ? <NotificationPermissionGroup /> : null}
     </div>
+  );
+}
+
+function SelfhostWebPushGroup() {
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    void isPushSubscribed().then(setOn);
+  }, []);
+  const toggle = async (next: boolean) => {
+    setBusy(true);
+    setNote(null);
+    try {
+      if (next) {
+        const res = await enableWebPush();
+        setOn(res.ok);
+        if (!res.ok) setNote(res.error ?? 'Could not enable push notifications.');
+      } else {
+        await disableWebPush();
+        setOn(false);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  const test = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const ok = await sendTestWebPush();
+      setNote(ok ? 'Test notification sent.' : 'Could not send test notification.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingsGroup title="Browser push notifications">
+      <SettingRow
+        title="Push notifications on this device"
+        description={note ?? 'Receive notifications from your Botolo server even when this tab or browser is closed (Web Push / VAPID).'}
+      >
+        <div className="flex items-center gap-2">
+          {on ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void test()}>Test</Button> : null}
+          <Switch label="Push notifications on this device" checked={on} disabled={busy} onChange={(v) => void toggle(v)} />
+        </div>
+      </SettingRow>
+    </SettingsGroup>
   );
 }
 

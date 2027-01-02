@@ -34,7 +34,7 @@ const selfhostPage = (): Plugin => ({
     order: 'pre',
     handler(html) {
       const page = html
-        .replace('<link rel="icon" type="image/svg+xml" href="/app/favicon.svg" />', '<link rel="icon" type="image/png" href="./src/assets/app-icon.png" />')
+        .replace('<link rel="icon" type="image/svg+xml" href="/app/favicon.svg" />', '<link rel="icon" type="image/png" href="./src/assets/app-icon.png" />\n  <link rel="manifest" href="/manifest.webmanifest" />')
         .replace('/src/web/entry.ts', '/src/web/selfhostEntry.ts');
       if (page.includes('/app/') || !page.includes('selfhostEntry')) throw new Error('web.html changed: the self-hosted page can’t be made from it');
       return brandPage(page);

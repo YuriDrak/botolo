@@ -55,7 +55,10 @@ async function main(): Promise<void> {
     // (a rejection: those who only try it catch one, and a throw would go past them)
     openExternal: async () => noScreen('open a page')(),
     openTerminal: noScreen('open a terminal'),
-    nativeNotify: async () => ({ shown: false, error: 'headless' }),
+    nativeNotify: async (title, body) => {
+      if (door?.push.count()) void door.push.sendAll({ title, body, url: '/' });
+      return { shown: false, error: 'headless' };
+    },
     // the service starts it again (`Restart=always`)
     relaunch: () => stop('restart asked for'),
     computerBackends: () => [],

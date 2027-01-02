@@ -35,8 +35,31 @@ import { pass } from './proxy';
 import { FRAME_MAX, relay } from './relay';
 import { newTotpSecret, otpauthUrl, totpStep } from './totp';
 import { Ui } from './ui';
+import { WebPushStore, parseSubscription } from './webPush';
 
 export { createSetupToken, isSetUp, resetLogin, type SetupToken } from './loginStore';
+
+const SW_JS = `'use strict';
+self.addEventListener('install', () => { self.skipWaiting(); });
+self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('push', (e) => {
+  let d = { title: 'Botolo', body: '', url: '/', tag: undefined };
+  try { if (e.data) d = { ...d, ...e.data.json() }; } catch { d.body = e.data ? e.data.text() : ''; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Botolo', {
+    body: d.body || '',
+    tag: d.tag || undefined,
+    data: { url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow(target);
+  }));
+});
+`;
 
 export interface DoorOptions {
   port: number;
@@ -132,7 +155,7 @@ function jsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
 const text = (v: unknown): string => (typeof v === 'string' && v.length <= 1024 ? v : '');
 
 /** `now`: the tests' clock. */
-export async function startDoor(o: DoorOptions, now: () => number = Date.now): Promise<{ port: number; close(): Promise<void> }> {
+export async function startDoor(o: DoorOptions, now: () => number = Date.now): Promise<{ port: number; push: WebPushStore; close(): Promise<void> }> {
   const { origin, host, https } = publicOrigin(o.publicUrl);
   const { log } = o;
   const name = o.name?.trim() || 'Botolo';
@@ -141,6 +164,7 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
   const store = new LoginStore(o.configDir, now, (e) => log.error('door: the login file can’t be read; nobody can sign in', errMsg(e)));
   const limits = new TryLimits(now);
   const ui = new Ui(o.webDir, origin);
+  const push = new WebPushStore(o.configDir, origin, log);
   // localhost has one jar for all its ports, and no `__Host-` without HTTPS
   const SESSION = https ? '__Host-door' : `door-${new URL(origin).port || 80}`;
   const KNOWN = `${SESSION}-known`;
@@ -257,6 +281,25 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
       log.info(`door: signed out everywhere from ${addressOf(req, peers)}`);
       json(res, 200, { ok: true }, [setCookie(SESSION, '', 0), setCookie(KNOWN, '', 0)], { 'clear-site-data': '"cache"' });
     },
+    '/door/push/subscribe': (req, res, body) => {
+      if (!sessionOf(req)) throw new Refusal(401, 'Sign in first');
+      const sub = parseSubscription(body.subscription ?? body);
+      if (!sub) throw new Refusal(400, 'Invalid push subscription');
+      push.subscribe(sub);
+      log.info(`door: web push subscribed (${push.count()} active)`);
+      json(res, 200, { ok: true, count: push.count() });
+    },
+    '/door/push/unsubscribe': (req, res, body) => {
+      if (!sessionOf(req)) throw new Refusal(401, 'Sign in first');
+      const endpoint = typeof body.endpoint === 'string' ? body.endpoint : '';
+      if (endpoint) push.unsubscribe(endpoint);
+      json(res, 200, { ok: true, count: push.count() });
+    },
+    '/door/push/test': async (req, res) => {
+      if (!sessionOf(req)) throw new Refusal(401, 'Sign in first');
+      const result = await push.sendAll({ title: name, body: 'Push notifications are working.', url: '/', tag: 'botolo-test' });
+      json(res, 200, { ok: result.sent > 0, ...result });
+    },
   };
 
   /* --------------------------------------------------------- every request */
@@ -307,6 +350,22 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
 
     const asset = Object.prototype.hasOwnProperty.call(DOOR_ASSETS, path) ? DOOR_ASSETS[path] : undefined;
     if (asset) { send(res, 200, { 'content-type': asset.type, 'cache-control': 'no-cache' }, asset.body); return; }
+    if (path === '/sw.js') {
+      send(res, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'service-worker-allowed': '/', 'content-security-policy': "default-src 'self'; script-src 'self'" }, SW_JS);
+      return;
+    }
+    if (path === '/manifest.webmanifest') {
+      send(res, 200, { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-cache' }, JSON.stringify({
+        name,
+        short_name: name,
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#111111',
+        theme_color: '#111111',
+      }));
+      return;
+    }
     const session = sessionOf(req);
     if (path === '/door/state') { json(res, 200, { setup: store.setUp, signedIn: !!session, name }); return; }
     if (path === '/login' || path === '/setup') {
@@ -329,6 +388,10 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
 
     if (path === '/door/sessions') {
       json(res, 200, { sessions: store.sessions().map((s) => ({ id: s.id, current: s.hash === session.hash, createdAt: s.createdAt, lastSeenAt: s.lastSeenAt, address: s.address, device: s.device })) });
+      return;
+    }
+    if (path === '/door/push/key') {
+      json(res, 200, { publicKey: push.publicKey(), count: push.count() });
       return;
     }
     if (RETURNS.has(path)) {
@@ -448,6 +511,7 @@ export async function startDoor(o: DoorOptions, now: () => number = Date.now): P
 
   return {
     port,
+    push,
     close: async () => {
       clearInterval(timer);
       saveSeen(true);
